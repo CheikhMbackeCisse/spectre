@@ -12,6 +12,13 @@
         rejected: list[str]
 
     @dataclass(frozen=True)
+    class Threshold:
+        name: str                # entries | span | cycles | significance
+        current: float
+        needed: float
+        met: bool
+
+    @dataclass(frozen=True)
     class RefereeCheck:
         name: str                # permutation | weekday | window_function | harmonics
         verdict: str             # pass | note | fail
@@ -19,8 +26,11 @@
 
     @dataclass(frozen=True)
     class Result:
-        status: str              # certified | not_significant | rejected | insufficient_data
-        period_days: float | None
+        status: str              # certified | provisional | building | not_significant | rejected
+        period_days: float | None        # only ever set when status is `certified`
+        candidate_period_days: float | None   # set when `provisional`
+        thresholds: list[Threshold]      # name, current, needed, met
+        eta_days: float | None           # days until the unmet thresholds are met
         fap: float | None
         snr: float | None
         n_entries: int
@@ -48,11 +58,12 @@ on the irregular grid: for each point, the median of all points within
 
 **search.py** — `search(d: Diary) -> SearchResult`.
 Grid: `np.geomspace(3, 80, 2400)`.
-Primary: `astropy.timeseries.BoxLeastSquares(d.t, d.y).power(periods, durations)`
-with durations spanning 0.04 to 0.25 of each trial period — an attack occupies a
-small fraction of its cycle, exactly as a transit does.
-Cross-check: `astropy.timeseries.LombScargle(d.t, d.y).power(1/periods)`.
-Returns both power curves and both peak periods. No resampling anywhere.
+Primary: `astropy.timeseries.LombScargle(d.t, d.y).power(1/periods)`.
+Event-phase statistic: for each trial period, the resultant vector length of the
+event phases plus a Rayleigh p-value.
+Secondary: `astropy.timeseries.BoxLeastSquares(d.t, d.y).power(periods, durations)`,
+labelled `secondary_intensity_weighted`.
+Returns all three curves and their peak periods. No resampling anywhere.
 
 **significance.py** — `permutation_fap(d, n=10_000) -> (fap, snr, rank)`.
 Shuffle `d.y` against the untouched `d.t`, recompute the peak BLS power, build
@@ -87,12 +98,21 @@ during development, from inside the IDE, without a UI.
 
 ## Why these algorithms
 
-Box Least Squares is the standard transit-detection statistic because it fits a
-box: a flat baseline interrupted by a short dip of fixed depth and duration. A
-symptom attack has the same shape — quiescence interrupted by a short burst.
-Sinusoid-fitting methods, Lomb-Scargle included, bias the period estimate for
-box-shaped events, which is why Lomb-Scargle is the cross-check and not the
-primary. Lomb-Scargle remains essential because it was designed for unevenly
-sampled series: a diary with holes cannot be read by a classical Fourier
-periodogram at all. Both are in `astropy.timeseries`, both are tested against
-decades of survey data, and neither is reimplemented here.
+What Spectre borrows from astronomy is not a transit model. It is the way
+astronomy reasons about sparse, gap-ridden, noisy observations: a periodogram
+built for uneven sampling, a permutation-based false-alarm probability taking
+the maximum over the searched grid, a window-function check on the sampling
+times alone, phase folding as the visual proof, and injection-recovery as the
+validation method. That workflow is what self-tracked health data has never had.
+
+Lomb-Scargle is primary because it was designed for unevenly sampled series and
+a diary is nothing else; a classical Fourier periodogram cannot read a record
+with holes. For diaries that are event lists rather than intensity series, the
+circular synchronisation index with a Rayleigh test is the correct statistic and
+the one the epilepsy cycle literature uses — event times are directional data.
+Box Least Squares is kept as a secondary, intensity-weighted view because
+attacks arrive in bursts, but it is labelled a secondary and the product never
+claims an attack is physically a transit: a transit is a shaped dip in a
+continuously sampled brightness curve, and a diary entry is an event whose
+absence does not prove absence of symptoms.
+

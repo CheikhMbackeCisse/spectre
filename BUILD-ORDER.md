@@ -50,6 +50,13 @@ Every save under `spectre/engine/` re-runs injection-recovery. Let it run. That
 loop — change the science, immediately prove it still finds known periods — is
 the single best thing you have to film and to write up.
 
+## Language
+
+Everything a judge reads must be understandable in English: the Devpost
+description, the README, and the testing instructions. The demo video may be in
+French provided it carries English subtitles. Write the README and the test
+instructions in English from the start rather than translating at the end.
+
 ## Proof of Kiro usage
 
 Judges look at `.kiro/` and at your history. So, as you go:

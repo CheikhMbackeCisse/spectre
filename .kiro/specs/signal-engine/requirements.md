@@ -21,21 +21,36 @@ I do not have to re-enter months of records.
    `span_days`, and `coverage` (fraction of weeks in the span containing at
    least one entry).
 
-## Requirement 2 — Refuse insufficient data
+## Requirement 2 — Report progress toward a verdict, never a blank page
 
-**User story:** As a clinician, I want the tool to stay silent when the data
-cannot support a conclusion, so that I am never shown a number I should not
-trust.
+**User story:** As a patient three weeks into logging, I want to see what my
+data says so far and how much more is needed, so that I keep going instead of
+facing an empty screen.
 
 ### Acceptance criteria
-1. IF `n_entries` is below 12 THEN the system SHALL return `InsufficientData`
-   with reason `too_few_entries`.
-2. IF the span is shorter than twice the shortest trial period THEN the system
-   SHALL return `InsufficientData` with reason `span_too_short`.
-3. IF fewer than 3 complete cycles of the recovered period fit inside the span
-   THEN the system SHALL return `InsufficientData` with reason `too_few_cycles`.
-4. WHEN `InsufficientData` is returned THEN the system SHALL NOT include any
-   candidate period in the result.
+1. WHEN a diary is analysed THEN the system SHALL return exactly one status of
+   `certified`, `provisional`, `building`, `not_significant` or `rejected`.
+2. WHEN any threshold is unmet THEN the system SHALL return a `thresholds` list
+   where each entry carries `name`, `current`, `needed` and `met`, covering
+   entries (>= 12), span (>= twice the candidate period), cycles (>= 3) and
+   significance (FAP <= 0.05).
+3. IF a candidate period exists, FAP exceeds 0.05, AND at least 2 complete
+   cycles of that candidate fit inside the span THEN the status SHALL be
+   `provisional` and the candidate SHALL be returned in
+   `candidate_period_days`, with `period_days` null.
+3c. IF fewer than 2 complete cycles of the candidate fit inside the span THEN
+   the status SHALL be `building` and NO candidate period SHALL be returned at
+   all, in any field. One repetition cannot distinguish a cycle from a
+   coincidence.
+4. IF there are fewer than 12 entries THEN the status SHALL be `building` and
+   no candidate SHALL be returned.
+5. WHEN the status is `provisional` or `building` THEN the system SHALL return
+   `eta_days`, computed from the mean inter-entry interval over the last 60
+   days, estimating when the unmet thresholds will be met.
+6. IF the observed logging rate is too low to reach the thresholds within 365
+   days THEN `eta_days` SHALL be null and `reason` SHALL be `logging_too_sparse`.
+7. The system SHALL NOT place a `provisional` candidate in `period_days`, SHALL
+   NOT fold on it, and SHALL NOT project a window from it.
 
 ## Requirement 3 — Remove slow drift
 
@@ -56,14 +71,29 @@ cycle is not missed because nobody thought to look for it.
 ### Acceptance criteria
 1. WHEN a search runs THEN the system SHALL evaluate trial periods from 3 to 80
    days on a log-spaced grid of at least 2000 points.
-2. WHEN the events are box-shaped THEN the system SHALL use Box Least Squares as
-   the primary statistic, because an attack switches on and off rather than
-   varying sinusoidally.
-3. WHEN the search runs THEN the system SHALL also compute a Lomb-Scargle
-   periodogram as a cross-check and SHALL record both peak periods.
-4. IF the two methods disagree by more than 5% THEN the system SHALL mark the
-   result `methods_disagree` and SHALL report both.
-5. The system SHALL NOT resample, interpolate or bin the series onto a regular
+2. WHEN the diary is loaded THEN the system SHALL classify it as
+   `intensity_series` or `event_times` and SHALL choose the primary statistic
+   from that classification, recording the choice and the reason in
+   `Result.method`. There is no globally primary method.
+3. IF the diary is an `intensity_series` THEN the primary statistic SHALL be
+   the Lomb-Scargle periodogram, which fits sinusoids to measured values at
+   unevenly spaced times.
+3b. IF the diary is `event_times` THEN the primary statistic SHALL be the
+   circular synchronisation index of the event phases with a Rayleigh test,
+   because dated events are directional data and no measured value exists to
+   fit. The grid search SHALL be corrected by the same permutation-maximum
+   procedure applied to this statistic, not only to Lomb-Scargle power.
+4. WHEN the search runs THEN the system SHALL also compute a Box Least Squares
+   power curve as a secondary, intensity-weighted view, labelled as such. It
+   SHALL NOT be presented as modelling a transit, and the product SHALL NOT
+   claim an attack and a planetary transit have the same physical shape.
+5. IF the primary and the secondary statistics disagree by more than 5% THEN
+   the system SHALL mark the result `methods_disagree` and SHALL report both.
+   The secondary SHALL NOT change the status, and the system SHALL NOT select
+   between methods by comparing their results.
+6. The absence of an entry SHALL NOT be treated as evidence of absence of
+   symptoms; the system SHALL state this wherever coverage is reported.
+7. The system SHALL NOT resample, interpolate or bin the series onto a regular
    grid at any point. Uneven sampling is handled by the method, not removed.
 
 ## Requirement 5 — Establish significance empirically
@@ -73,8 +103,13 @@ would produce such a peak by chance.
 
 ### Acceptance criteria
 1. WHEN significance is computed THEN the system SHALL build a null
-   distribution by shuffling intensities against the real timestamps 10,000
-   times and recording the peak power of each shuffle.
+   distribution of 10,000 draws, recording in each draw the maximum of the
+   primary statistic over the whole trial grid. For an `intensity_series` the
+   draw shuffles intensities against the untouched timestamps; for
+   `event_times` it shuffles the inter-event intervals, keeping the first event
+   time and the event count.
+1b. The system SHALL NOT alter the observation span or the event count in any
+   draw, and a test SHALL assert this.
 2. WHEN significance is computed THEN the system SHALL report `fap` as the
    fraction of shuffles whose peak power equals or exceeds the observed peak.
 3. The system SHALL NOT use an analytic false-alarm formula, because those

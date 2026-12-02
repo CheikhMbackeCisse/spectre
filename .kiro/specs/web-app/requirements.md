@@ -12,10 +12,14 @@ covers wiring it to the engine, not redesigning it.
    `Result`.
 2. WHEN the status is `not_significant` THEN the view SHALL state that no cycle
    was found at this confidence and SHALL NOT display a candidate period.
-3. WHEN the status is `insufficient_data` THEN the view SHALL state what is
-   missing in plain language (for example: 14 more entries, or 2 more months)
-   and SHALL hide every chart except the diary timeline.
-4. WHEN the status is `rejected` THEN the view SHALL name the failing referee
+3. WHEN the status is `provisional` or `building` THEN the view SHALL NOT go
+   blank. It SHALL show the diary timeline, the periodogram in neutral grey, the
+   four thresholds as a progress list with current and needed values, and the
+   plain-language estimate of when a verdict becomes possible.
+4. WHEN the status is `provisional` THEN the candidate period SHALL appear in
+   neutral grey with its current false-alarm probability beside it, SHALL NOT
+   occupy the headline figure, and SHALL NOT drive the gauge or the calendar.
+5. WHEN the status is `rejected` THEN the view SHALL name the failing referee
    check and its reason, and SHALL NOT display the period as a finding.
 
 ## Requirement 2 — Upload and samples
@@ -38,15 +42,23 @@ covers wiring it to the engine, not redesigning it.
 4. IF the status is not `certified` THEN the Ask bar SHALL still answer, but the
    model SHALL be instructed to state the limitation first.
 
-## Requirement 4 — Clinic view
+## Requirement 4 — Clinic view (data-readiness triage, not decision support)
+
+The clinic view answers one question: **whose diary can answer the cycle
+question yet.** It does not rank patients for treatment and must not be worded
+as if it did. All cohort data in the demo is synthetic and every screen
+carrying it shows a visible "synthetic demonstration data" marker.
+
 
 ### Acceptance criteria
 1. The clinic view SHALL list patients in a table sorted ascending by FAP, with
-   entries, span, cycles, period, FAP, SNR, referee score, a miniature fold, and
-   the next projected window.
+   entries, span, cycles, period, FAP, SNR, referee score and a miniature fold.
+   The final column SHALL be diary status, not a projected treatment window.
 2. A patient with status `insufficient_data` SHALL show `needs data` and SHALL
    NOT show a period.
-3. The four summary counters SHALL be computed from the rows, never hardcoded.
+3. The four summary counters SHALL be computed from the rows, never hardcoded,
+   and SHALL count data readiness (certified, provisional, building,
+   rejected) rather than clinical eligibility.
 4. WHEN a row is selected THEN its detail SHALL load into the patient view.
 
 ## Requirement 5 — Responsive and accessible

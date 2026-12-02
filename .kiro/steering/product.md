@@ -17,10 +17,31 @@ patients. Migraine shows circadian and monthly rhythmicity. Knowing the cycle
 changes treatment: preventive medication concentrated on the vulnerable days
 reduces attack days without daily dosing.
 
-That evidence came from surgically implanted devices in a few dozen patients.
-Almost nobody has an implant. Everybody can keep a diary. The research
-literature states plainly that a better non-invasive, diary-based cycle
-detection method would widen clinical use. No product does it.
+## What already exists — state this honestly, always
+
+Diary-based cycle detection is not new and must never be claimed as new.
+The Seer app (Seer Medical, Australia) is a free, publicly available mobile app
+that detects multiday cycles from a seizure diary and shows a risk forecast.
+Published work establishes that cycles found in diaries match those found by
+intracranial EEG with good accuracy, and that under-reporting degrades that
+accuracy. Do not quote Seer's funding, regulatory class or any "world first"
+claim: none of it is needed, and none of it is evidence of clinical efficacy.
+
+Spectre's claim is narrower and defensible: **it shows its work and it
+abstains.** Never claim to be the first at anything — that primacy is not
+established and cannot be checked in the time available.
+
+The field's own reviews say cycles are described with circular statistics and
+frequency analysis in a way that is technically complex, that this is a barrier
+between data scientists and clinicians, and that it remains undetermined at
+what strength a cycle is clinically relevant. Existing tools output a risk
+level you must trust. Spectre outputs the evidence, the null hypothesis it
+tested, the checks it ran to try to destroy its own finding, and an explicit
+refusal when the data cannot answer.
+
+Two further differences, stated as differences and not as breakthroughs:
+Spectre is condition-agnostic — any dated diary with optional intensity, not
+epilepsy alone — and it is open source.
 
 ## Why ordinary tools fail here, and astronomy's do not
 
