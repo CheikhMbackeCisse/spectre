@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "spectre-observatory": {
+      "command": "uv",
+      "args": ["run", "--directory", "./spectre/mcp_server", "python", "server.py"],
+      "disabled": false,
+      "autoApprove": ["detrend", "periodogram", "fold", "inject_recover"]
+    }
+  }
+}
