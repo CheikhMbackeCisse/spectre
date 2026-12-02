@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spectre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-palette="#2563EB,#F58B00">
+
+<header class="top">
+  <div class="top-in">
+    <span class="brand">
+      <svg class="logo" viewBox="0 0 28 28" aria-hidden="true">
+        <rect width="28" height="28" rx="8" fill="#000"/>
+        <rect x="6"  y="11" width="2" height="6"  rx="1" fill="#60A5FA"/>
+        <rect x="10" y="9"  width="2" height="10" rx="1" fill="#2563EB"/>
+        <rect x="14" y="5"  width="2" height="18" rx="1" fill="#F58B00"/>
+        <rect x="18" y="10" width="2" height="8"  rx="1" fill="#2563EB"/>
+        <rect x="22" y="12" width="2" height="4"  rx="1" fill="#60A5FA"/>
+      </svg>
+      Spectre
+    </span>
+    <nav id="mainnav">
+      <button aria-current="page">Overview</button>
+      <button>Diary</button>
+      <button>Signal</button>
+      <button>Calendar</button>
+      <button>Correlations</button>
+      <button>Reports</button>
+      <button>Targets</button>
+    </nav>
+    <div class="seg" role="group" aria-label="Choose view">
+      <button id="vPatient" aria-pressed="true">Patient</button>
+      <button id="vClinic" aria-pressed="false">Clinic</button>
+    </div>
+    <span class="av">AD</span>
+  </div>
+</header>
+
+<!-- ======================= PATIENT ======================= -->
+<div class="wrap" id="patient">
+
+  <div class="head">
+    <h1>Overview</h1>
+    <button class="chip"><span class="dot"></span>Migraine <b>MIG-04</b></button>
+    <div class="push">
+      <button class="chip">Last <b>241 days</b></button>
+      <button class="chip">Export for clinician</button>
+    </div>
+  </div>
+
+  <section class="ask">
+    <div class="row">
+      <svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.4L19 10.3l-5.1 1.9L12 17.6l-1.9-5.4L5 10.3l5.1-1.9z" fill="#2563EB"/><circle cx="19" cy="18" r="2" fill="#F58B00"/></svg>
+      <input value="Does the 26.4-day cycle still hold if I drop the May gap?" aria-label="Ask Spectre about this result">
+      <button class="send">Ask</button>
+    </div>
+    <div class="sugg">
+      <button>Why is this not a coincidence?</button>
+      <button>When is my next window?</button>
+      <button>Does sleep line up with it?</button>
+      <button>What should I tell my doctor?</button>
+    </div>
+  </section>
+
+  <div class="grid g-hero">
+    <section class="card">
+      <div class="chead">
+        <div><h2>Folded on the recovered period</h2>
+        <p class="note">Every entry replotted by where it falls in the 26.4-day cycle.</p></div>
+        <button class="more" aria-label="Card options">⋯</button>
+      </div>
+      <div class="strip">
+        <span class="big n">26.4<span>days</span></span>
+        <div class="kv">False-alarm probability<b class="n">0.04%</b></div>
+        <div class="kv">Signal-to-noise<b class="n">7.1</b></div>
+        <div class="kv">Attacks in window<b class="n">31 / 38</b></div>
+      </div>
+      <svg id="fold" viewBox="0 0 700 270" role="img" aria-label="Attack intensity against position in the 26.4-day cycle; entries cluster in one narrow window."></svg>
+      <div class="legend">
+        <span><i class="sw" style="background:#2563EB"></i>Outside window</span>
+        <span><i class="sw" style="background:#F58B00"></i>Inside window</span>
+        <span><i class="sw" style="background:#FFF4E3;border:1px solid #F58B00"></i>Attack window</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="chead"><div><h2>Where you are now</h2><p class="note">Day 19 of the current cycle.</p></div></div>
+      <svg id="gauge" viewBox="0 0 320 186" role="img" aria-label="Position in the current cycle: day 19 of 26.4, approaching the attack window."></svg>
+      <div class="strip" style="border:0;padding:0;margin:10px 0 0">
+        <div class="kv">Window opens<b class="n">in 4 days</b></div>
+        <div class="kv">Window length<b class="n">4 days</b></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid g-4 mt">
+    <div class="card tile"><div class="lab">Entries logged</div><div class="val n">38</div><div class="foot">over 241 days</div></div>
+    <div class="card tile"><div class="lab">Diary coverage</div><div class="val n">91%</div><div class="foot">one 21-day gap</div></div>
+    <div class="card tile"><div class="lab">Cycles observed</div><div class="val n">9.1</div><div class="foot">more cycles, firmer result</div></div>
+    <div class="card tile"><div class="lab">Referee checks</div><div class="val n">3 / 4</div><div class="foot">one note, no failures</div></div>
+  </div>
+
+  <div class="grid g-half mt">
+    <section class="card">
+      <div class="chead"><div><h2>Period search</h2><p class="note">Every period from 3 to 80 days, tested in turn.</p></div><button class="more" aria-label="Card options">⋯</button></div>
+      <svg id="pgram" viewBox="0 0 640 250" role="img" aria-label="Power against trial period, with a sharp peak at 26.4 days and a harmonic at 13.2 days."></svg>
+    </section>
+    <section class="card">
+      <div class="chead"><div><h2>Next 30 days</h2><p class="note">Shaded by position in the cycle. Outlined days are the projected window.</p></div></div>
+      <div class="cal" id="cal"></div>
+      <div class="callab"><span>2 Dec</span><span>window 15–18 Dec</span><span>31 Dec</span></div>
+      <div class="legend"><span>Lighter</span><span><i class="sw" style="background:#DBEAFE"></i><i class="sw" style="background:#60A5FA"></i><i class="sw" style="background:#1D4ED8"></i></span><span>closer to the window</span></div>
+    </section>
+  </div>
+
+  <div class="grid g-2-1 mt">
+    <section class="card">
+      <div class="chead"><div><h2>The diary as recorded</h2>
+      <p class="note">Unevenly spaced, with a three-week gap. Fourier analysis cannot read a series with holes; this method comes from astronomy, where the sky is clouded over half the time.</p></div></div>
+      <svg id="raw" viewBox="0 0 1000 220" role="img" aria-label="Attack intensity over 241 days, irregularly spaced, with a three-week gap."></svg>
+    </section>
+    <section class="card">
+      <div class="chead"><div><h2>Referee</h2><p class="note">An agent whose only job is to kill the result.</p></div></div>
+      <ul class="checks">
+        <li><span class="pill ok">✓ passed</span><p>Permutation test<em>Peak beats 9,996 of 10,000 shuffled diaries.</em></p></li>
+        <li><span class="pill ok">✓ clear</span><p>Weekly logging artifact<em>No 7-day peak.</em></p></li>
+        <li><span class="pill ok">✓ clear</span><p>Window function<em>The May gap produces no alias near 26.4 days.</em></p></li>
+        <li><span class="pill note">! noted</span><p>Secondary peak at 13.2 days<em>Exactly half of 26.4. A harmonic, not a second cycle.</em></p></li>
+      </ul>
+    </section>
+  </div>
+
+  <section class="card mt">
+    <div class="chead"><div><h2>How Spectre reads a diary</h2>
+    <p class="note">The method is borrowed from transit photometry — the way astronomers find planets they cannot see.</p></div></div>
+    <div class="grid g-4" style="gap:22px">
+      <div><h3 class="mh">1 · The problem</h3><p class="mp">A diary is sparse, subjective and full of gaps. Plotted raw, eight months of attacks look like noise. Averaging by week destroys any cycle shorter or longer than a week, which is why ordinary health apps find nothing.</p></div>
+      <div><h3 class="mh">2 · Search every period</h3><p class="mp">Spectre tests each candidate period from 3 to 80 days and scores how well the entries line up with it. Astronomy solved this for unevenly spaced observations, because the sky is clouded over half the time. Fourier analysis cannot read a record with holes in it.</p></div>
+      <div><h3 class="mh">3 · Fold and measure</h3><p class="mp">At the winning period, every entry is replotted by its position in the cycle. A real signal stacks into one window; noise scatters. The false-alarm probability states how often a diary of this shape and length would produce this peak by chance alone.</p></div>
+      <div><h3 class="mh">4 · Try to break it</h3><p class="mp">A referee agent attacks the result: it shuffles the diary ten thousand times, looks for a weekday logging habit, checks that gaps did not manufacture the peak, and flags harmonics. A result is only shown once it survives.</p></div>
+    </div>
+  </section>
+
+  <p class="note" style="max-width:84ch;margin-top:18px">Spectre measures when things recur. It does not diagnose, it does not explain why, and a recovered period is not a cause. Projection beyond the observed span is an open question in the research — treat the window as a hypothesis to test, not a forecast.</p>
+</div>
+
+<!-- ======================= CLINIC ======================= -->
+<div class="wrap" id="clinic" hidden>
+
+  <div class="head">
+    <h1>Cohort</h1>
+    <button class="chip">Neurology · <b>Clinique de Thiès</b></button>
+    <div class="push">
+      <button class="chip">Condition <b>All</b></button>
+      <button class="chip">Sort <b>Signal strength</b></button>
+      <button class="chip">Export CSV</button>
+    </div>
+  </div>
+
+  <section class="ask">
+    <div class="row">
+      <svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.4L19 10.3l-5.1 1.9L12 17.6l-1.9-5.4L5 10.3l5.1-1.9z" fill="#2563EB"/><circle cx="19" cy="18" r="2" fill="#F58B00"/></svg>
+      <input value="Which patients have a window falling in the next two weeks?" aria-label="Ask Spectre about this cohort">
+      <button class="send">Ask</button>
+    </div>
+    <div class="sugg">
+      <button>Who needs more diary data?</button>
+      <button>Which results survived the referee?</button>
+      <button>Summarise MIG-04 for a referral letter</button>
+    </div>
+  </section>
+
+  <div class="grid g-4">
+    <div class="card tile"><div class="lab">Patients tracked</div><div class="val n">42</div><div class="foot">9 conditions</div></div>
+    <div class="card tile"><div class="lab">Usable cycle found</div><div class="val n">27</div><div class="foot">64% of the cohort</div></div>
+    <div class="card tile"><div class="lab">Window within 14 days</div><div class="val n">11</div><div class="foot">candidates for timed prophylaxis</div></div>
+    <div class="card tile"><div class="lab">Insufficient data</div><div class="val n">8</div><div class="foot">fewer than 4 cycles logged</div></div>
+  </div>
+
+  <div class="grid g-2-1 mt">
+    <section class="card">
+      <div class="chead"><div><h2>Patients by signal strength</h2>
+      <p class="note">Sorted by false-alarm probability. The fold column is each patient's own phase-folded diary.</p></div></div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr>
+            <th>Patient</th><th>Entries</th><th>Span</th><th>Cycles</th>
+            <th class="r">Period</th><th class="r">FAP</th><th class="r">SNR</th>
+            <th>Referee</th><th>Fold</th><th class="r">Next window</th>
+          </tr></thead>
+          <tbody id="cohort"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="chead"><div><h2>Method</h2><p class="note">What produced the numbers in this table.</p></div></div>
+      <ul class="checks">
+        <li><span class="pill ok">step 1</span><p>Detrend<em>Slow drift removed before the search.</em></p></li>
+        <li><span class="pill ok">step 2</span><p>Box Least Squares<em>Built for box-shaped events. An attack is a box, not a sine wave.</em></p></li>
+        <li><span class="pill ok">step 3</span><p>Lomb–Scargle cross-check<em>Reads unevenly spaced records that Fourier cannot.</em></p></li>
+        <li><span class="pill ok">step 4</span><p>Referee<em>Permutation test, weekday artifact, window function, harmonics.</em></p></li>
+      </ul>
+      <p class="note" style="margin-top:12px">Pipeline inherited from transit photometry, where faint periodic signals are recovered from sparse, gap-ridden observations.</p>
+    </section>
+  </div>
+
+  <p class="note" style="max-width:82ch;margin-top:18px">Decision support only. Spectre characterises timing in self-reported records; it does not diagnose, infer cause, or recommend treatment. Forward projection of multiday cycles is contested in the literature and is presented as a hypothesis.</p>
+</div>
+
+<nav class="tabbar" id="mobilenav">
+  <button aria-current="page"><u></u>Overview</button>
+  <button><u></u>Diary</button>
+  <button><u></u>Signal</button>
+  <button><u></u>Calendar</button>
+  <button><u></u>More</button>
+</nav>
+
+<div id="tip" role="status"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
