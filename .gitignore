@@ -26,4 +26,3 @@ Thumbs.db
 
 # Local scratch (logs, throwaway harnesses)
 .scratch/
-web/_probe*
