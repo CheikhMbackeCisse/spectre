@@ -1,4 +1,4 @@
-﻿# Spectre
+# Spectre
 
 Spectre finds the hidden cycle in a symptom diary, using the signal-processing workflow astronomers use to detect planets they cannot see.
 
