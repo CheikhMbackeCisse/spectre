@@ -1,4 +1,4 @@
-﻿"""tests/test_api.py - HTTP layer: upload, sample lookup, static page."""
+"""tests/test_api.py - HTTP layer: upload, sample lookup, static page."""
 from __future__ import annotations
 
 from fastapi.testclient import TestClient

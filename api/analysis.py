@@ -24,16 +24,20 @@ from engine.pipeline import DETREND_WINDOW_DAYS, analyse_diary
 from engine.search import search
 
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "data" / "samples"
-SAMPLE_IDS = ("false_weekly", "injected_26d", "no_cycle")
+SAMPLE_IDS = ("false_weekly", "injected_26d", "building_early", "no_cycle")
 CURVE_POINTS = 320
 
 
 def _power_curve(d: Diary) -> PowerCurveModel:
-    """Primary periodogram, max-pooled to ``CURVE_POINTS`` and scaled to 0..1."""
+    """Primary periodogram, max-pooled to ``CURVE_POINTS``.
+
+    Power is kept on the engine's own 0..1 scale so a noise-only diary stays
+    flat beside a diary with a cycle.  It is rescaled only if it exceeds 1.
+    """
     work = detrend(d, DETREND_WINDOW_DAYS) if d.diary_type == "intensity_series" else d
     sr = search(work)
     periods, power = np.asarray(sr.periods), np.asarray(sr.primary_powers)
-    top = float(power.max()) if power.size and power.max() > 0 else 1.0
+    top = max(1.0, float(power.max())) if power.size else 1.0
     idx = np.array_split(np.arange(len(periods)), CURVE_POINTS)
     return PowerCurveModel(
         periods=[float(np.exp(np.log(periods[i]).mean())) for i in idx],

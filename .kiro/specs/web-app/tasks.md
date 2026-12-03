@@ -6,7 +6,7 @@
       takes the API shape. Keep the generator behind a `?demo=1` flag so the
       page still renders with no backend.
 - [x] 3. Wire `POST /analyse` and the three bundled samples.
-- [ ] 4. Build the four render states. Screenshot each.
+- [x] 4. Build the four render states. Screenshot each.
 - [ ] 5. Clinic view: `GET /cohort`, table rows, computed counters, row
       selection loading the patient view.
 - [ ] 6. `POST /ask` and the answer panel, with the result's FAP and entry count

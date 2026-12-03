@@ -61,7 +61,7 @@ class ResultModel(BaseModel):
 
 
 class PowerCurveModel(BaseModel):
-    """Periodogram for drawing: trial periods (days) and power scaled to 0..1."""
+    """Periodogram for drawing: trial periods (days) and power on a 0..1 scale."""
 
     periods: list[float]
     power: list[float]

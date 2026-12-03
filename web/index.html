@@ -72,6 +72,7 @@
       <span class="lab">Diary</span>
       <div class="srcbtns" role="group" aria-label="Bundled sample diaries">
         <button type="button" class="chip" data-sample="injected_26d" aria-pressed="false">Strong 26-day cycle</button>
+        <button type="button" class="chip" data-sample="building_early" aria-pressed="false">Too little data yet</button>
         <button type="button" class="chip" data-sample="no_cycle" aria-pressed="false">Noise only</button>
         <button type="button" class="chip" data-sample="false_weekly" aria-pressed="false">Weekly logging habit</button>
       </div>
@@ -81,7 +82,8 @@
     </div>
     <p class="note" id="srcMsg" role="status" aria-live="polite">Bundled diaries are synthetic demonstration data, not records of any person.</p>
   </section>
-  <div class="grid g-hero">
+  <section class="card state" id="stateBox" hidden aria-live="polite"></section>
+  <div class="grid g-hero only-cert">
     <section class="card">
       <div class="chead">
         <div><h2>Folded on the recovered period</h2>
@@ -112,19 +114,20 @@
     </section>
   </div>
 
-  <div class="grid g-4 mt">
+  <div class="grid g-4 mt" id="tiles">
     <div class="card tile"><div class="lab">Entries logged</div><div class="val n" id="tEntries">38</div><div class="foot" id="tEntriesF">over 241 days</div></div>
     <div class="card tile"><div class="lab">Diary coverage</div><div class="val n" id="tCov">91%</div><div class="foot" id="tCovF">one 21-day gap</div></div>
     <div class="card tile"><div class="lab">Cycles observed</div><div class="val n" id="tCyc">9.1</div><div class="foot" id="tCycF">more cycles, firmer result</div></div>
     <div class="card tile"><div class="lab">Referee checks</div><div class="val n" id="tRef">3 / 4</div><div class="foot" id="tRefF">one note, no failures</div></div>
   </div>
 
-  <div class="grid g-half mt">
-    <section class="card">
+  <p class="note" id="nullNote"></p>
+  <div class="grid g-half mt" id="midRow">
+    <section class="card" id="pgCard">
       <div class="chead"><div><h2>Period search</h2><p class="note">Every period from 3 to 80 days, tested in turn.</p></div><button class="more" aria-label="Card options">⋯</button></div>
       <svg id="pgram" viewBox="0 0 640 250" role="img" aria-label="Power against trial period, with a sharp peak at 26.4 days and a harmonic at 13.2 days."></svg>
     </section>
-    <section class="card">
+    <section class="card only-cert">
       <div class="chead"><div><h2>Next 30 days</h2><p class="note">Shaded by position in the cycle. Outlined days are the projected window.</p></div></div>
       <div class="cal" id="cal"></div>
       <div class="callab"><span id="calA">2 Dec</span><span id="calW">window 15–18 Dec</span><span id="calB">31 Dec</span></div>

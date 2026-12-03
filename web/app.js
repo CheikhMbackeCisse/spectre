@@ -70,8 +70,55 @@ function render(r){
   if(!has){const n=document.createElement("p");n.id="noResult";n.className="note";
     n.textContent="No result loaded. Add ?demo=1 to the address to see demonstration data.";
     $("patient").querySelector(".head").after(n)}
+  $("patient").dataset.status=r?r.status:"none";
+  renderState(r);
   renderHeader(r,cert);renderTiles(r);renderReferee(r);
+  setText("nullNote",r&&r.null_model?`Tested against ${r.null_model}, over trial periods from ${r.period_range_days[0]} to ${r.period_range_days[1]} days. The false-alarm probability is the chance of a peak this strong under that null, not the chance that a cycle is real.`:"");
   drawFold(r,cert);drawGauge(r,cert);drawPgram(r,cert);drawCal(r,cert);drawRaw(r);
+}
+
+/* ---------- the four non-certified states ---------- */
+const STATE_TITLE={provisional:"No cycle is confirmed yet",building:"Not enough diary yet",
+  not_significant:"No cycle was found at this confidence",rejected:"The referee rejected this result"};
+const THR_LABEL={entries:"Entries logged",span:"Days covered",cycles:"Complete cycles",significance:"False-alarm probability"};
+function thrLine(t){
+  const n=v=>v==null?"—":fmtN(Math.round(v*10)/10);
+  if(t.name==="significance")return `${t.current==null?"not measured yet":fmtFap(t.current)}, needs ${fmtFap(t.needed)} or lower`;
+  if(t.name==="cycles"&&t.current==null)return `needs ${n(t.needed)}`;
+  return `${n(t.current)} of ${n(t.needed)}`;
+}
+function thrFrac(t){
+  if(t.met)return 1;
+  if(t.name==="significance")return t.current?Math.min(1,t.needed/t.current):0;
+  return t.current==null||!t.needed?0:Math.max(0,Math.min(1,t.current/t.needed));
+}
+function renderState(r){
+  const box=$("stateBox");box.replaceChildren();
+  if(!r||r.status==="certified"){box.hidden=true;return}
+  box.hidden=false;
+  const mk=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+  const h=mk("h2",null,STATE_TITLE[r.status]||"Result not available");box.appendChild(h);
+  let lead=r.reason||"";
+  if(r.status==="building"&&lead==="logging_too_sparse")lead="No cycle is confirmed yet. Logging is too sparse to estimate when a verdict could become possible.";
+  if(r.status==="rejected"){const f=r.referee.find(c=>c.verdict==="fail");
+    lead="A check failed, so no period is shown as a finding."+(f?` Failed check: ${REF_TITLE[f.name]||f.name}. ${f.detail}`:"")}
+  box.appendChild(mk("p","lead",lead));
+  if(r.status==="provisional"&&r.candidate_period_days!=null){
+    const c=mk("div","cand");c.append("Candidate, not confirmed:",mk("b","n",r.candidate_period_days.toFixed(1)+" days"),"false-alarm probability",mk("b","n",fmtFap(r.fap)));box.appendChild(c)}
+  /* span and cycles are counted in repetitions of the candidate period, so in a not_significant
+     result their numbers would reveal it; only the two candidate-free thresholds are listed there. */
+  const thr=r.status==="not_significant"?r.thresholds.filter(t=>t.name==="entries"||t.name==="significance"):r.thresholds;
+  if(r.status!=="rejected"&&thr.length){
+    const ul=mk("ul","prog");ul.setAttribute("aria-label","Progress toward a verdict");
+    thr.forEach(t=>{const li=mk("li"),pill=mk("span","pill "+(t.met?"ok":"todo"),t.met?"✓ met":"not yet");
+      const txt=mk("span",null,`${THR_LABEL[t.name]||t.name}: ${thrLine(t)}`),bar=mk("div","bar"),i=document.createElement("i");
+      i.style.width=Math.round(thrFrac(t)*100)+"%";bar.appendChild(i);bar.setAttribute("aria-hidden","true");li.append(pill,txt,bar);ul.appendChild(li)});
+    box.appendChild(ul);
+    if(r.status==="provisional"||r.status==="building"){
+      box.appendChild(mk("p","eta",r.eta_days!=null
+        ?`At your logging rate over the last 60 days, about ${plural(Math.round(r.eta_days),"more day")} (about ${plural(Math.ceil(r.eta_days/7),"week")}) of logging would meet the entry, span and cycle counts. That would let the test run; it does not mean a cycle will be found.`
+        :"Logging is too sparse to give a date."))}
+    box.appendChild(mk("p","note","These thresholds are chosen conventions, not validated standards."))}
 }
 
 function renderHeader(r,cert){
@@ -97,17 +144,24 @@ function renderTiles(r){
   setText("tEntriesF",r?"over "+Math.round(r.span_days)+" days":"");
   setText("tCov",r?Math.round(r.coverage*100)+"%":"—");
   setText("tCovF",!r?"":g?`longest gap ${Math.round(g.g)} days`:"no gap over two weeks");
-  setText("tCyc",r&&r.n_cycles!=null?r.n_cycles.toFixed(1):"—");setText("tCycF",r?"more cycles, firmer result":"");
-  const ref=r?r.referee:[],pass=ref.filter(c=>c.verdict==="pass").length,
+  setText("tCyc",r&&r.n_cycles!=null?r.n_cycles.toFixed(1):"—");setText("tCycF",r&&r.n_cycles!=null?"more cycles, firmer result":"");
+  const ref=r&&!HIDE_REFEREE.has(r.status)?r.referee:[],pass=ref.filter(c=>c.verdict==="pass").length,
     notes=ref.filter(c=>c.verdict==="note").length,fails=ref.filter(c=>c.verdict==="fail").length;
   setText("tRef",ref.length?pass+" / "+ref.length:"—");
   setText("tRefF",ref.length?[notes?(notes===1?"one note":notes+" notes"):"no notes",fails?(fails===1?"one failure":fails+" failures"):"no failures"].join(", "):"");
 }
 
 const REF_TITLE={permutation:"Permutation test",weekday:"Weekly logging artifact",window_function:"Window function",harmonics:"Harmonics",stability:"Stability (exploratory)"};
+/* science.md: no best-guess period outside a certified or provisional result. In these two
+   states the referee messages cite the candidate period, so they are not shown. */
+const HIDE_REFEREE=new Set(["not_significant","building"]);
 function renderReferee(r){
   const ul=$("refList");ul.replaceChildren();
-  (r?r.referee:[]).forEach(c=>{
+  if(r&&HIDE_REFEREE.has(r.status)){
+    const li=document.createElement("li"),p=document.createElement("p");
+    p.textContent=r.status==="building"?"Referee checks run once there is enough diary to search.":"No cycle was found at this confidence, so there is nothing for the referee to test.";
+    li.appendChild(p);ul.appendChild(li);return}
+  (r?(r.status==="rejected"?r.referee.filter(c=>c.verdict==="fail"):r.referee):[]).forEach(c=>{
     const li=document.createElement("li"),pill=document.createElement("span"),p=document.createElement("p"),em=document.createElement("em");
     const m=c.verdict==="fail"?["fail","✕ failed"]:c.verdict==="note"?["note","! noted"]:["ok",c.name==="permutation"?"✓ passed":"✓ clear"];
     pill.className="pill "+m[0];pill.textContent=m[1];
@@ -162,32 +216,43 @@ function drawPgram(r,cert){
   const W=640,H=250,p={l:44,r:16,t:22,b:34};
   const lo=r?r.period_range_days[0]:3,hi=r?r.period_range_days[1]:80;
   const X=v=>p.l+((Math.log(v)-Math.log(lo))/(Math.log(hi)-Math.log(lo)))*(W-p.l-p.r),Y=v=>H-p.b-v*(H-p.t-p.b);
-  if(!r||!r.power_curve){s.setAttribute("aria-label","Period search curve not available for this result.");
-    if(r){const t=el("text",{class:"tk",x:W/2,y:H/2,"text-anchor":"middle"});t.textContent="Period search curve not provided";s.appendChild(t)}return}
+  if(!r||!r.power_curve||r.status==="building"){
+    s.setAttribute("aria-label",r&&r.status==="building"?"Period search not shown: not enough diary to search yet.":"Period search curve not available for this result.");
+    if(r&&r.status!=="building"){const t=el("text",{class:"tk",x:W/2,y:H/2,"text-anchor":"middle"});t.textContent="Period search curve not provided";s.appendChild(t)}return}
+  const st=r.status,grey=st==="provisional"||st==="not_significant",col=grey?"#98A1B0":"#2563EB";
   const d=el("defs"),gr=el("linearGradient",{id:"bg",x1:0,y1:0,x2:0,y2:1});
-  gr.append(el("stop",{offset:"0%","stop-color":"#2563EB","stop-opacity":".26"}),el("stop",{offset:"100%","stop-color":"#2563EB","stop-opacity":"0"}));
+  gr.append(el("stop",{offset:"0%","stop-color":col,"stop-opacity":".26"}),el("stop",{offset:"100%","stop-color":col,"stop-opacity":"0"}));
   d.appendChild(gr);s.appendChild(d);
   frame(s,W,H,p,[[X(lo),lo+" d"],[X(7),"7"],[X(14),"14"],[X(28),"28"],[X(50),"50"],[X(hi),String(hi)]],[[Y(0),"0"],[Y(.5),".5"],[Y(1),"1"]]);
   const per=r.power_curve.periods,pw=r.power_curve.power;
   const peakNear=c=>{let m=0;for(let i=0;i<per.length;i++)if(Math.abs(per[i]/c-1)<.05&&pw[i]>m)m=pw[i];return m};
-  const pts=per.map((v,i)=>[X(v),Y(pw[i])]);
+  const pts=per.map((v,i)=>[X(v),Y(Math.min(1,pw[i]))]);
   const d2="M"+pts.map(q=>q[0].toFixed(1)+" "+q[1].toFixed(1)).join("L");
   s.appendChild(el("path",{d:d2+`L${X(per[per.length-1])} ${Y(0)}L${X(per[0])} ${Y(0)}Z`,fill:"url(#bg)"}));
-  s.appendChild(el("path",{d:d2,fill:"none",stroke:"#2563EB","stroke-width":2,"stroke-linejoin":"round"}));
+  s.appendChild(el("path",{d:d2,fill:"none",stroke:col,"stroke-width":2,"stroke-linejoin":"round"}));
+  const mark=(P,pk,stroke,text,fill)=>{
+    s.appendChild(el("line",{x1:X(P),y1:p.t,x2:X(P),y2:H-p.b,stroke,"stroke-width":1.5,"stroke-dasharray":"3 4"}));
+    s.appendChild(el("circle",{cx:X(P),cy:Y(Math.min(1,pk)),r:6,fill:fill||stroke,stroke:"#fff","stroke-width":2.5}));
+    const right=X(P)<W*.7,t=el("text",{class:"dl",x:X(P)+(right?11:-11),y:Y(Math.min(1,pk))+(pk>.9?14:-2),"text-anchor":right?"start":"end",fill:stroke});
+    t.textContent=text;s.appendChild(t)};
   let alt="Power against trial period.";
   if(cert){const P=r.period_days,pk=peakNear(P);
-    s.appendChild(el("line",{x1:X(P),y1:p.t,x2:X(P),y2:H-p.b,stroke:"#F58B00","stroke-width":1.5,"stroke-dasharray":"3 4"}));
-    s.appendChild(el("circle",{cx:X(P),cy:Y(pk),r:6,fill:"#F58B00",stroke:"#fff","stroke-width":2.5}));
-    const t=el("text",{class:"dl",x:X(P)+11,y:Y(Math.min(1,pk+.02)),fill:"#B86800"});t.textContent=P.toFixed(1)+" d";s.appendChild(t);
+    mark(P,pk,"#F58B00",P.toFixed(1)+" d");
     alt=`Power against trial period, with a sharp peak at ${P.toFixed(1)} days`;
     const hm=r.referee.find(c=>c.name==="harmonics"&&c.verdict==="note");
     if(hm){const cands=[P/2,P/3,2*P].filter(v=>v>=lo&&v<=hi).sort((a,b)=>peakNear(b)-peakNear(a));
       if(cands.length){const h=cands[0],hp=peakNear(h),t2=el("text",{class:"tk",x:X(h),y:Y(hp+.03),"text-anchor":"middle"});
         t2.textContent="harmonic";s.appendChild(t2);alt+=` and a harmonic at ${h.toFixed(1)} days`}}
     alt+="."}
+  else if(st==="provisional"&&r.candidate_period_days!=null){const P=r.candidate_period_days;
+    mark(P,peakNear(P),"#667085","candidate "+P.toFixed(1)+" d, not confirmed");
+    alt=`Power against trial period in grey. The strongest peak, at ${P.toFixed(1)} days, is a candidate and is not confirmed.`}
+  else if(st==="rejected"){let m=0;for(let i=1;i<pw.length;i++)if(pw[i]>pw[m])m=i;
+    mark(per[m],pw[m],"#B42318","✕ rejected: "+per[m].toFixed(1)+" d","#fff");
+    alt=`Power against trial period. The strongest peak, at ${per[m].toFixed(1)} days, was rejected by the referee and is not a finding.`}
+  else if(st==="not_significant")alt="Power against trial period in grey. No peak stands clear of what shuffled diaries produce, so no cycle was found at this confidence.";
   s.setAttribute("aria-label",alt);
 }
-
 function drawCal(r,cert){
   const c=$("cal");c.replaceChildren();
   if(!cert){["calA","calW","calB"].forEach(i=>setText(i,""));return}
@@ -214,7 +279,7 @@ function drawCal(r,cert){
 function drawRaw(r){
   const s=$("raw");s.replaceChildren();
   if(!r){s.setAttribute("aria-label","No diary loaded.");$("rawNote").textContent="No diary loaded.";return}
-  const W=1000,H=220,p={l:44,r:14,t:18,b:34},span=r.span_days,ym=yMax(r);
+  const W=1000,H=220,p={l:44,r:14,t:18,b:34},span=r.span_days||1,ym=yMax(r);
   const X=d=>p.l+(d/span)*(W-p.l-p.r),Y=v=>H-p.b-v*(H-p.t-p.b);
   const d=el("defs"),pat=el("pattern",{id:"hatch",width:6,height:6,patternTransform:"rotate(45)",patternUnits:"userSpaceOnUse"});
   pat.appendChild(el("line",{x1:0,y1:0,x2:0,y2:6,stroke:"#2563EB","stroke-width":3.2,opacity:".5"}));
@@ -234,7 +299,7 @@ function drawRaw(r){
 }
 
 /* ---------- loading a diary: bundled samples and upload ---------- */
-const SAMPLE_LABEL={injected_26d:"Strong 26-day cycle",no_cycle:"Noise only",false_weekly:"Weekly logging habit"};
+const SAMPLE_LABEL={injected_26d:"Strong 26-day cycle",building_early:"Too little data yet",no_cycle:"Noise only",false_weekly:"Weekly logging habit"};
 const setMsg=(text,err)=>{const m=$("srcMsg");m.textContent=text;m.classList.toggle("err",!!err)};
 const markSample=id=>document.querySelectorAll("#source [data-sample]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sample===id)));
 async function getJSON(url,opts){

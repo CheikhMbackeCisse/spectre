@@ -157,3 +157,19 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 .src.drag{outline:2px dashed var(--b600);outline-offset:2px}
 .src .note{margin-top:8px}
 .src .note.err{color:#B42318}
+/* ---------- result states ---------- */
+#patient:not([data-status="certified"]) .only-cert{display:none}
+#patient[data-status="building"] #pgCard{display:none}
+#patient[data-status="building"] #midRow,#patient[data-status="not_significant"] #midRow,#patient[data-status="rejected"] #midRow{grid-template-columns:1fr}
+.state{margin-bottom:12px}
+.state h2{font-size:20px}
+.state .lead{margin:6px 0 0;font-size:15.5px;max-width:80ch}
+.state .cand{display:inline-flex;gap:8px;align-items:baseline;margin-top:10px;padding:6px 12px;border-radius:10px;background:#F1F2F5;color:var(--sub);font-size:14.5px}
+.state .cand b{color:var(--sub);font-weight:600}
+.prog{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.prog li{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;font-size:14.5px}
+.prog .bar{grid-column:1/-1;height:6px;border-radius:99px;background:#EEF0F4;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--b600);border-radius:99px}
+.prog .pill.todo{background:#F1F2F5;color:var(--sub)}
+.state .eta{margin:12px 0 0;font-size:14.5px}
+#patient[data-status="building"] #midRow>*,#patient[data-status="not_significant"] #pgCard,#patient[data-status="rejected"] #pgCard{max-width:780px}

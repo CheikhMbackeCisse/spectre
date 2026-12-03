@@ -31,3 +31,10 @@ def test_no_cycle_is_not_significant():
     assert r.status == "not_significant"
     assert r.period_days is None and r.candidate_period_days is None
     assert r.fap > 0.05
+
+
+def test_building_early_is_building_with_no_period():
+    r = analyse(SAMPLES / "building_early.csv", rng_seed=0)
+    assert r.status == "building"
+    assert r.period_days is None and r.candidate_period_days is None
+    assert r.n_entries == 40

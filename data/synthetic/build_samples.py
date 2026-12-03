@@ -1,4 +1,4 @@
-"""build_samples.py - regenerate the three synthetic demonstration diaries.
+"""build_samples.py - regenerate the four synthetic demonstration diaries.
 
 Run from the repository root:  python -m data.synthetic.build_samples
 
@@ -42,6 +42,15 @@ def injected_26d() -> pd.DataFrame:
     return make_diary(26.0, 0.8, "none", 240, 26)
 
 
+def building_early() -> pd.DataFrame:
+    """The first 40 days of ``injected_26d``: a real cycle, too little data.
+
+    Fewer than two repetitions fit, so the engine must answer ``building``.
+    """
+    full = injected_26d()
+    return full.iloc[:40].reset_index(drop=True)
+
+
 def no_cycle() -> pd.DataFrame:
     """240 daily entries of noise around a constant level: nothing injected."""
     rng = np.random.default_rng(9)
@@ -56,6 +65,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     false_weekly().to_csv(OUT / "false_weekly.csv", index=False)
     injected_26d().to_csv(OUT / "injected_26d.csv", index=False)
+    building_early().to_csv(OUT / "building_early.csv", index=False)
     no_cycle().to_csv(OUT / "no_cycle.csv", index=False)
 
 
