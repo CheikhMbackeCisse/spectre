@@ -26,10 +26,61 @@ Diary-based cycle detection is established; the Seer app already forecasts seizu
 
 Spectre measures when things recur. It does not diagnose, explain why, or recommend treatment.
 
-## Status
-
-The engine is built. The interface is being wired to it.
-
 ## Built with Kiro
 
-<!-- TODO: describe how Kiro specs, steering, hooks and MCP were used to build Spectre. -->
+Spectre was built with Kiro, spec-first. The configuration is in `.kiro/` and
+is committed with the code.
+
+**Steering as scientific guardrails.** Four always-included steering files sit
+in `.kiro/steering/`. `science.md` encodes refusals rather than preferences. No
+period is certified below three complete observed cycles (`MIN_CYCLES = 3`).
+The false-alarm probability comes from a permutation null and never from an
+analytic formula, because analytic formulas assume even sampling and a diary
+has none. The permutation preserves the observation calendar exactly: for
+intensity diaries it shuffles values against untouched timestamps, for
+event-only diaries it shuffles inter-event intervals. The primary statistic is
+fixed by the diary's shape before any period is searched, so the system cannot
+pick the better-looking of two analyses. Words like "causes" and "triggered by"
+are forbidden in any string the product emits. Those rules were in context at
+every step, so they shaped the code at every step.
+
+**Specs as the unit of work.** Two specs in `.kiro/specs/`, written in EARS
+form, twenty-two tasks between them. The web-app spec was executed task by
+task from the spec panel, one commit per task. The engine spec was driven in
+larger batches, so its history is coarser.
+
+**A hook that gates the science.** `.kiro/hooks/injection-recovery.kiro.hook`
+fires on every edit under `engine/` and `mcp_server/` and re-runs the
+injection-recovery suite: known periods are planted in synthetic diaries at
+three noise levels and three gap patterns. If recovery falls below 90% or false
+positives exceed 5%, the hook instructs the agent to stop, report which periods
+were missed, and propose the smallest fix. It explicitly forbids weakening a
+threshold to make the suite pass. This is how astronomers validate a detection
+pipeline, turned into continuous integration.
+
+It earned its place. The suite dropped below its floor and surfaced a real
+defect: a 21-day cycle in a diary logged three days a week was being certified
+at 3.0 days, because the weekly sampling alias beat the true peak
+(1/21 + 2/7 = 1/3). The window-function check now tests the aliases
+|1/P ± k/7| when weekday logging is non-uniform; see `_weekly_alias` in
+`engine/referee.py`. Those cases are now rejected.
+
+**Specs corrected by what the code found.** The test grid required a 7-day
+cycle to be recovered from a diary logged on three fixed weekdays, while
+another requirement obliged the weekday check to reject exactly that case. The
+spec contradicted itself. Those cells became an explicit expected-rejection
+test and requirement 8.2 was rewritten. The specs here are the ones the code
+was built against, not an aspirational document.
+
+**MCP.** `.kiro/settings/mcp.json` registers `spectre-observatory`, a local MCP
+server exposing `detrend`, `periodogram`, `fold` and `inject_recover`, so the
+pipeline can be driven from inside the IDE without a UI.
+
+**Where it stands.** 89 tests pass. The injection-recovery suite recovers
+47 of 51 planted cycles (92.2%) and holds false positives at 2 of 60 (3.3%),
+with no threshold loosened to get there.
+
+**Disclosure.** The research, the written specs and steering files, and the UI
+mockup in `ui-reference.html` were prepared with Claude before Kiro started.
+Kiro wrote the application: the engine, the referee, the MCP server, the API
+and the interface.
