@@ -74,7 +74,7 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.035em;margin:0;line-height:1.
 .mp{font-size:13.5px;color:var(--sub);margin:0;line-height:1.55}
 .tile .lab{font-size:13.5px;color:var(--sub)}
 .tile .val{font-size:30px;font-weight:700;letter-spacing:-.03em;margin-top:1px;line-height:1.1}
-.tile .foot{font-size:12.5px;color:var(--mute);margin-top:2px}
+.tile .foot{font-size:12.5px;color:var(--sub);margin-top:2px}
 
 .checks{list-style:none;margin:0;padding:0}
 .checks li{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -93,7 +93,7 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.035em;margin:0;line-height:1.
 .cal{display:grid;grid-template-columns:repeat(15,1fr);gap:5px}
 .cal i{display:block;aspect-ratio:1;border-radius:5px;background:var(--b50)}
 .cal i[data-w]{outline:2px solid var(--sig);outline-offset:1px}
-.callab{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute);margin-top:8px}
+.callab{display:flex;justify-content:space-between;font-size:12.5px;color:var(--sub);margin-top:8px}
 
 /* ---------- cohort table ---------- */
 .tablewrap{overflow-x:auto;margin:0 -17px;padding:0 17px}
@@ -103,7 +103,7 @@ th.r,td.r{text-align:right;padding-left:12px}
 td{padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:middle}
 tbody tr{cursor:pointer}
 tbody tr:hover td{background:#FAFBFC}
-tbody tr[aria-selected="true"] td{background:var(--b50)}
+tbody tr[aria-current="true"] td{background:var(--b50)}
 .pid{font-weight:600;letter-spacing:-.01em}
 .pid em{display:block;font-style:normal;font-weight:400;font-size:13px;color:var(--sub)}
 .tag{display:inline-block;border-radius:6px;padding:3px 8px;font-size:12.5px;font-weight:600}
@@ -114,7 +114,7 @@ tbody tr[aria-selected="true"] td{background:var(--b50)}
 svg{display:block;width:100%;height:auto;overflow:visible}
 .ax{stroke:var(--edge);stroke-width:1}
 .gl{stroke:var(--line);stroke-width:1}
-.tk{fill:var(--mute);font:500 13px Inter,sans-serif}
+.tk{fill:var(--sub);font:500 13px Inter,sans-serif}
 .dl{font:600 14px Inter,sans-serif}
 
 #tip{position:fixed;z-index:60;pointer-events:none;opacity:0;transition:opacity .12s;background:#fff;border:1px solid var(--edge);box-shadow:var(--sh);border-radius:9px;padding:6px 10px;font-size:12px;white-space:nowrap}
@@ -202,3 +202,9 @@ tbody tr:focus-visible{outline:2px solid var(--b600);outline-offset:-2px}
 .answer .about b{color:var(--ink)}
 .answer.err p{color:#B42318}
 #clinic td.n{white-space:nowrap}
+/* ---------- accessibility ---------- */
+.skip{position:absolute;left:-9999px;top:8px;z-index:100;background:#000;color:#fff;padding:8px 14px;border-radius:999px}
+.skip:focus{left:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+main:focus{outline:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}

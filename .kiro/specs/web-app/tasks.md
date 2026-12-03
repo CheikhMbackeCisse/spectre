@@ -13,5 +13,5 @@
       shown beside every answer.
 - [x] 7. Responsive pass at 375px, 760px and 1440px. Fix overflow, check the
       bottom tab bar's safe-area padding.
-- [ ] 8. Accessibility pass: chart text alternatives, focus order, verdicts
+- [x] 8. Accessibility pass: chart text alternatives, focus order, verdicts
       carrying words not only colour.

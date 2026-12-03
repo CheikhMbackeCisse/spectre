@@ -269,6 +269,9 @@ function drawCal(r,cert){
     hover(i,`<b>${fmt(dt)}</b> · ${inw?"inside window":"outside window"}`);
     c.appendChild(i)}
   setText("calA",fmt(days[0].dt));setText("calB",fmt(days[29].dt));
+  const wd=days.filter(d=>d.inw);
+  c.setAttribute("aria-label",`Next 30 days from ${fmt(days[0].dt)} to ${fmt(days[29].dt)}, shaded by position in the ${P.toFixed(1)}-day cycle. `+
+    (wd.length?`If the cycle holds, the projected window falls on ${fmt(wd[0].dt)}${wd.length>1?" to "+fmt(wd[wd.length-1].dt):""}. This is a hypothesis to test, not a forecast.`:"No projected window falls in these 30 days."));
   const a=days.findIndex(d=>d.inw);
   if(a<0)setText("calW","no window in this period");
   else{let b=a;while(b+1<30&&days[b+1].inw)b++;
@@ -309,9 +312,19 @@ async function getJSON(url,opts){
     throw new Error(d||("The analysis service answered "+res.status+"."))}
   return res.json();
 }
+/* Static fallback: when no API answers, read the pre-computed Results in data/
+   (written by scripts/export_static.py). Uploads and /ask still need the API. */
+let staticMode=false;
+async function getLive(url,file){
+  if(staticMode)return getJSON("data/"+file);
+  try{return await getJSON(url)}
+  catch(e){
+    if(!/could not be reached|answered (404|405|501)/.test(e.message))throw e;
+    const r=await getJSON("data/"+file);staticMode=true;return r}
+}
 async function loadSample(id){
   markSample(id);setMsg("Analysing "+(SAMPLE_LABEL[id]||id)+"…");
-  try{const r=await getJSON("sample/"+id);r.label=SAMPLE_LABEL[id]||id;
+  try{const r=await getLive("sample/"+id,id+".json");r.label=SAMPLE_LABEL[id]||id;
     render(r);setMsg((SAMPLE_LABEL[id]||id)+": synthetic demonstration diary.")}
   catch(e){setMsg(e.message,true)}
 }
@@ -320,7 +333,7 @@ async function uploadFile(file){
   markSample(null);setMsg("Analysing "+file.name+"…");
   const fd=new FormData();fd.append("file",file);
   try{render(await getJSON("analyse",{method:"POST",body:fd}));setMsg(file.name+": analysed.")}
-  catch(e){setMsg(e.message,true)}
+  catch(e){setMsg(/could not be reached/.test(e.message)?"Uploading needs the local API (see TESTING.md). The bundled samples work without it.":e.message,true)}
 }
 document.querySelectorAll("#source [data-sample]").forEach(b=>b.addEventListener("click",()=>loadSample(b.dataset.sample)));
 $("fileIn").addEventListener("change",e=>{uploadFile(e.target.files[0]);e.target.value=""});
@@ -395,7 +408,7 @@ function renderCohort(c){
   rows.forEach(row=>{
     const tr=document.createElement("tr"),r=row.result,cert=row.status==="certified";
     tr.tabIndex=0;tr.dataset.id=row.id;
-    if(state.selected===row.id)tr.setAttribute("aria-selected","true");
+    if(state.selected===row.id)tr.setAttribute("aria-current","true");
     const pid=document.createElement("td");pid.className="pid";pid.textContent=row.id;
     const em=document.createElement("em");em.textContent=row.condition;pid.appendChild(em);tr.appendChild(pid);
     cell(tr,row.n_entries,"n");cell(tr,Math.round(row.span_days)+" d","n");
@@ -414,7 +427,7 @@ function renderCohort(c){
 }
 function openPatient(row){
   state.selected=row.id;
-  document.querySelectorAll("#cohort tr").forEach(x=>x.toggleAttribute("aria-selected",x.dataset.id===row.id));
+  document.querySelectorAll("#cohort tr").forEach(x=>{if(x.dataset.id===row.id)x.setAttribute("aria-current","true");else x.removeAttribute("aria-current")});
   markSample(null);setView(true);render(row.result);
   setMsg(`${row.id} ${row.condition}: synthetic demonstration patient.`);
 }
@@ -423,7 +436,7 @@ function ensureCohort(){
   if(state.cohort)return Promise.resolve(state.cohort);
   if(cohortLoading)return cohortLoading;
   setText("cohortNote","Analysing the cohort. The first request takes about two minutes while the engine runs on every diary.");
-  cohortLoading=getJSON("cohort").then(c=>{renderCohort(c);return c})
+  cohortLoading=getLive("cohort","cohort.json").then(c=>{renderCohort(c);return c})
     .catch(e=>{setText("cohortNote",e.message);cohortLoading=null;throw e});
   return cohortLoading;
 }

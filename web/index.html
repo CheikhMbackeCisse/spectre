@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body data-palette="#2563EB,#F58B00">
+<a class="skip" href="#main">Skip to content</a>
 
 <header class="top">
   <div class="top-in">
@@ -24,7 +25,7 @@
       </svg>
       Spectre
     </span>
-    <nav id="mainnav">
+    <nav id="mainnav" aria-label="Sections">
       <button aria-current="page">Overview</button>
       <button>Diary</button>
       <button>Signal</button>
@@ -42,6 +43,7 @@
 </header>
 
 <!-- ======================= PATIENT ======================= -->
+<main id="main" tabindex="-1">
 <div class="wrap" id="patient">
 
   <div class="head">
@@ -76,7 +78,7 @@
         <button type="button" class="chip" data-sample="no_cycle" aria-pressed="false">Noise only</button>
         <button type="button" class="chip" data-sample="false_weekly" aria-pressed="false">Weekly logging habit</button>
       </div>
-      <label class="chip upload" id="dropZone">Upload a CSV or drop it here
+      <label class="chip upload" id="dropZone" role="button">Upload a CSV or drop it here
         <input type="file" id="fileIn" accept=".csv,text/csv" hidden>
       </label>
     </div>
@@ -129,7 +131,7 @@
     </section>
     <section class="card only-cert">
       <div class="chead"><div><h2>Next 30 days</h2><p class="note">Shaded by position in the cycle. Outlined days are the projected window.</p></div></div>
-      <div class="cal" id="cal"></div>
+      <div class="cal" id="cal" role="img" aria-label="Next 30 days, shaded by position in the cycle."></div>
       <div class="callab"><span id="calA">2 Dec</span><span id="calW">window 15–18 Dec</span><span id="calB">31 Dec</span></div>
       <div class="legend"><span>Lighter</span><span><i class="sw" style="background:#DBEAFE"></i><i class="sw" style="background:#60A5FA"></i><i class="sw" style="background:#1D4ED8"></i></span><span>closer to the window</span></div>
     </section>
@@ -204,10 +206,11 @@
       <p class="note">Sorted by false-alarm probability. The fold column is each patient's own phase-folded diary. Select a row to open that patient.</p></div></div>
       <div class="tablewrap">
         <table>
+          <caption class="sr">Cohort, sorted by false-alarm probability, lowest first. Select a row to open that patient.</caption>
           <thead><tr>
-            <th>Patient</th><th>Entries</th><th>Span</th><th>Cycles</th>
-            <th class="r">Period</th><th class="r">FAP</th><th class="r">SNR</th>
-            <th>Referee</th><th>Fold</th><th>Diary status</th>
+            <th scope="col">Patient</th><th scope="col">Entries</th><th scope="col">Span</th><th scope="col">Cycles</th>
+            <th scope="col" class="r">Period</th><th scope="col" class="r">FAP</th><th scope="col" class="r">SNR</th>
+            <th scope="col">Referee</th><th scope="col">Fold</th><th scope="col">Diary status</th>
           </tr></thead>
           <tbody id="cohort"></tbody>
         </table>
@@ -229,7 +232,8 @@
   <p class="note" style="max-width:82ch;margin-top:18px">This table shows whether each diary holds enough data to test for a cycle. It does not rank patients for treatment. Spectre characterises timing in self-reported records; it does not diagnose, infer cause, or recommend treatment. All patients shown are synthetic.</p>
 </div>
 
-<nav class="tabbar" id="mobilenav">
+</main>
+<nav class="tabbar" id="mobilenav" aria-label="Sections">
   <button aria-current="page"><u></u>Overview</button>
   <button><u></u>Diary</button>
   <button><u></u>Signal</button>
