@@ -30,12 +30,29 @@ pytest -m slow
 
 The suite covers ingestion, detrending, the period search, phase folding, significance and the referee checks. It uses synthetic diaries with a known planted cycle, so it needs no network access and no data downloads.
 
-## The three demo diaries
+## The four demo diaries
 
-<!-- TODO: fill in when task 13 lands: file paths, what each diary contains,
-     how to run Spectre on it, and the result a judge should expect to see. -->
+Four synthetic diaries ship with the project, in `data/samples/`. They are
+synthetic by design: they demonstrate how the software behaves, not that it
+works clinically. Each one lands in a different state, so the four possible
+outcomes can be seen without uploading anything.
 
-_To be added._
+| File | What it contains | Expected result |
+|---|---|---|
+| `injected_26d.csv` | a planted 26-day cycle over 240 days | **certified**, period 26.0 d |
+| `false_weekly.csv` | no real cycle, 58% of entries logged on Sundays | **rejected** by the weekday check |
+| `no_cycle.csv` | noise only | **not_significant**, FAP 0.89 |
+| `building_early.csv` | the first 40 days of `injected_26d` | **building**: a real cycle is there, but one repetition cannot distinguish it from coincidence |
+
+Open `web/index.html` and pick each from the sample selector, or run them
+through the API with `GET /sample/{id}`. `tests/test_samples.py` asserts these
+four outcomes.
+
+The order worth looking at is `false_weekly`, then `no_cycle`, then
+`injected_26d`. A tool that only ever shows a success is a tool that always
+finds something.
+
+To regenerate them: `python -m data.synthetic.build_samples`.
 
 ## Try the web page: two routes
 
