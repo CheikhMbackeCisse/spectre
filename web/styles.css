@@ -125,7 +125,7 @@ svg{display:block;width:100%;height:auto;overflow:visible}
   nav,.av{display:none}
   .top-in{padding:9px 14px;gap:12px}
   .seg{margin-left:auto;width:auto}
-  .wrap{padding:14px 14px 86px}
+  .wrap{padding:14px 14px calc(86px + env(safe-area-inset-bottom))}
   h1{font-size:25px}
   .big{font-size:38px}
   .g-half{grid-template-columns:1fr}
@@ -141,9 +141,21 @@ svg{display:block;width:100%;height:auto;overflow:visible}
     background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1px solid var(--edge);
     padding:7px 4px calc(7px + env(safe-area-inset-bottom));
   }
-  .tabbar button{border:0;background:none;color:var(--sub);font-size:10.5px;font-weight:500;display:grid;gap:3px;justify-items:center;cursor:pointer;padding:0}
+  .tabbar button{border:0;border-radius:0;background:none;color:var(--sub);font-size:10.5px;font-weight:500;display:grid;gap:3px;justify-items:center;cursor:pointer;padding:0}
+  #cohortTiles,#tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* On a phone the table keeps patient, period, FAP and status; the other columns are in the patient view. */
+  #clinic table{min-width:0}
+  #clinic th:nth-child(2),#clinic td:nth-child(2),#clinic th:nth-child(3),#clinic td:nth-child(3),
+  #clinic th:nth-child(4),#clinic td:nth-child(4),#clinic th:nth-child(7),#clinic td:nth-child(7),
+  #clinic th:nth-child(8),#clinic td:nth-child(8),#clinic th:nth-child(9),#clinic td:nth-child(9){display:none}
+  /* The charts are drawn in a wide viewBox and scale down to about 0.3 to 0.5 of their size here,
+     so their text is enlarged in user units to stay near 12px on screen. */
+  #fold .tk,#pgram .tk{font-size:22px}
+  #fold .dl,#pgram .dl{font-size:28px}
+  #raw .tk{font-size:32px}
+  #raw .dl{font-size:40px}
   .tabbar button u{display:block;width:18px;height:18px;border-radius:5px;background:currentColor;opacity:.2}
-  .tabbar button[aria-current]{color:var(--b700)}
+  .tabbar button[aria-current]{color:var(--b700);background:none}
   .tabbar button[aria-current] u{opacity:1}
 }
 /* ---------- diary source ---------- */
@@ -189,3 +201,4 @@ tbody tr:focus-visible{outline:2px solid var(--b600);outline-offset:-2px}
 .answer .about{margin-top:8px;font-size:13.5px;color:var(--sub)}
 .answer .about b{color:var(--ink)}
 .answer.err p{color:#B42318}
+#clinic td.n{white-space:nowrap}

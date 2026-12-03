@@ -11,7 +11,7 @@
       selection loading the patient view.
 - [x] 6. `POST /ask` and the answer panel, with the result's FAP and entry count
       shown beside every answer.
-- [ ] 7. Responsive pass at 375px, 760px and 1440px. Fix overflow, check the
+- [x] 7. Responsive pass at 375px, 760px and 1440px. Fix overflow, check the
       bottom tab bar's safe-area padding.
 - [ ] 8. Accessibility pass: chart text alternatives, focus order, verdicts
       carrying words not only colour.
