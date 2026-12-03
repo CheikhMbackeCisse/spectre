@@ -26,3 +26,7 @@ Thumbs.db
 
 # Local scratch (logs, throwaway harnesses)
 .scratch/
+
+# uv logs
+uv.out
+uv.err
