@@ -2,85 +2,240 @@ const SV="http://www.w3.org/2000/svg",tip=document.getElementById("tip");
 let seed=7;const rnd=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff;
 const gauss=()=>(rnd()+rnd()+rnd()+rnd()-2)/1.2;
 const el=(n,a={})=>{const e=document.createElementNS(SV,n);for(const k in a)e.setAttribute(k,a[k]);return e};
-const PERIOD=26.4,PHASE=.46,HALF=.075;
+const $=id=>document.getElementById(id);
 const show=(e,h)=>{tip.innerHTML=h;tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,innerWidth-200)+"px";tip.style.top=(e.clientY-42)+"px"};
 const hide=()=>tip.style.opacity=0;
 const hover=(n,h)=>{n.addEventListener("pointerenter",e=>show(e,h));n.addEventListener("pointermove",e=>show(e,h));n.addEventListener("pointerleave",hide)};
-const inWin=p=>Math.min(Math.abs(p-PHASE),1-Math.abs(p-PHASE))<HALF;
+const state={view:"patient",result:null,cohort:null,asking:false};
 
-const entries=[];
-for(let d=4;d<241;d+=3+Math.floor(rnd()*11)){
-  if(d>128&&d<150)continue;
-  const ph=((d/PERIOD)%1+1)%1,dist=Math.min(Math.abs(ph-PHASE),1-Math.abs(ph-PHASE));
-  const burst=dist<HALF?.72*(1-dist/HALF)+.14:0;
-  entries.push({d,ph,v:Math.max(.05,Math.min(.97,.13+.10*rnd()+burst+gauss()*.05))});
-}
+/* ---------- helpers shared by every chart ---------- */
+const circDist=(a,b)=>{const d=Math.abs(a-b)%1;return Math.min(d,1-d)};
+/* a window is [start,end] in phase 0..1 and may wrap past 1 */
+const geom=w=>{const width=((w[1]-w[0])%1+1)%1,half=width/2;return{start:w[0],end:w[1],width,half,center:(w[0]+half)%1,wraps:w[0]>w[1]}};
+const inWin=(g,p)=>circDist(p,g.center)<=g.half;
 const frame=(s,W,H,p,xs,ys)=>{
   (ys||[]).forEach(([y,l])=>{s.appendChild(el("line",{class:"gl",x1:p.l,y1:y,x2:W-p.r,y2:y}));
     const t=el("text",{class:"tk",x:p.l-10,y:y+4.5,"text-anchor":"end"});t.textContent=l;s.appendChild(t)});
   s.appendChild(el("line",{class:"ax",x1:p.l,y1:H-p.b,x2:W-p.r,y2:H-p.b}));
   xs.forEach(([x,l])=>{const t=el("text",{class:"tk",x,y:H-p.b+22,"text-anchor":"middle"});t.textContent=l;s.appendChild(t)});
 };
+const isEvents=r=>r.diary_type==="event_times";
+const yMax=r=>isEvents(r)?1:Math.max(10,...Array.from(r.y));
+const fmtN=v=>Number.isInteger(v)?String(v):v.toFixed(1);
+const yTicks=(r,Y)=>isEvents(r)?[[Y(0),"0"],[Y(1),"1"]]:[[Y(0),"0"],[Y(.5),fmtN(yMax(r)/2)],[Y(1),fmtN(yMax(r))]];
+const fmtFap=f=>{if(f==null)return"—";const p=f*100;return p<.01?"<0.01%":p<1?p.toFixed(2)+"%":p.toFixed(1)+"%"};
+const plural=(n,w)=>n+" "+w+(n===1?"":"s");
+const isCertified=r=>!!r&&r.status==="certified"&&r.period_days!=null&&!!r.phase&&!!r.window;
+/* longest gap between consecutive entries, or null when under two weeks */
+const bigGap=t=>{let b=null;for(let i=1;i<t.length;i++){const g=t[i]-t[i-1];if(!b||g>b.g)b={a:t[i-1],b:t[i],g}}return b&&b.g>=14?b:null};
+/* days since the first entry at "now": from start_date when the result carries it, else the last entry */
+const nowT=r=>{if(r.start_date){const s=new Date(r.start_date+"T00:00:00"),n=new Date();return Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-s)/864e5)}return r.span_days};
+const setText=(id,v)=>{$(id).textContent=v};
 
-(()=>{const s=document.getElementById("fold"),W=700,H=270,p={l:44,r:12,t:20,b:34};
+/* ---------- demo generator (only used with ?demo=1) ---------- */
+function demoResult(){
+  const PERIOD=26.4,PHASE=.46,HALF=.075;
+  const near=p=>Math.min(Math.abs(p-PHASE),1-Math.abs(p-PHASE));
+  const t=[],y=[],phase=[];
+  for(let d=4;d<241;d+=3+Math.floor(rnd()*11)){
+    if(d>128&&d<150)continue;
+    const ph=((d/PERIOD)%1+1)%1,dist=near(ph);
+    const burst=dist<HALF?.72*(1-dist/HALF)+.14:0;
+    t.push(d);phase.push(ph);
+    y.push(10*Math.max(.05,Math.min(.97,.13+.10*rnd()+burst+gauss()*.05)));
+  }
+  const bump=(v,c,w,a)=>a*Math.exp(-Math.pow(Math.log(v/c)/w,2)),periods=[],power=[];
+  for(let i=0;i<=320;i++){const v=3*Math.pow(80/3,i/320);
+    periods.push(v);power.push(Math.min(.055+.04*Math.abs(gauss())+bump(v,26.4,.035,.93)+bump(v,13.2,.03,.26),1))}
+  return{
+    status:"certified",period_days:PERIOD,candidate_period_days:null,thresholds:[],eta_days:null,
+    fap:.0004,snr:7.1,n_entries:t.length,span_days:241,n_cycles:241/PERIOD,
+    phase,window:[PHASE-HALF,PHASE+HALF],in_window:phase.filter(p=>near(p)<HALF).length,
+    method:"BLS primary, Lomb-Scargle cross-check",cross_check_period:null,
+    referee:[
+      {name:"permutation",verdict:"pass",detail:"Peak beats 9,996 of 10,000 shuffled diaries.",exploratory:false},
+      {name:"weekday",verdict:"pass",detail:"No 7-day peak.",exploratory:false},
+      {name:"window_function",verdict:"pass",detail:"The gap produces no alias near 26.4 days.",exploratory:false},
+      {name:"harmonics",verdict:"note",detail:"Secondary peak at 13.2 days. Exactly half of 26.4. A harmonic, not a second cycle.",exploratory:false}],
+    reason:null,diary_type:"intensity_series",methods_disagree:false,coverage:.91,coverage_note:"",
+    null_model:"",period_range_days:[3,80],t,y,
+    power_curve:{periods,power},label:"Migraine MIG-04"};
+}
+
+/* ---------- render(result): the only entry point that draws the patient view ---------- */
+function render(r){
+  state.result=r||null;
+  const has=!!r,cert=isCertified(r);
+  const old=$("noResult");if(old)old.remove();
+  if(!has){const n=document.createElement("p");n.id="noResult";n.className="note";
+    n.textContent="No result loaded. Add ?demo=1 to the address to see demonstration data.";
+    $("patient").querySelector(".head").after(n)}
+  renderHeader(r,cert);renderTiles(r);renderReferee(r);
+  drawFold(r,cert);drawGauge(r,cert);drawPgram(r,cert);drawCal(r,cert);drawRaw(r);
+}
+
+function renderHeader(r,cert){
+  const chip=$("chipLabel");
+  if(r&&r.label){const parts=r.label.split(" "),id=parts.pop(),dot=document.createElement("span"),b=document.createElement("b");
+    dot.className="dot";b.textContent=id;chip.replaceChildren(dot,parts.join(" ")+" ",b);chip.hidden=false}
+  else chip.hidden=true;
+  const sp=$("chipSpan");
+  if(r){const b=document.createElement("b");b.textContent=Math.round(r.span_days)+" days";sp.replaceChildren("Last ",b)}
+  else{const b=document.createElement("b");b.textContent="—";sp.replaceChildren("Last ",b)}
+  const big=$("bigPeriod");
+  if(cert){big.replaceChildren(r.period_days.toFixed(1));const u=document.createElement("span");u.textContent="days";big.appendChild(u)}
+  else big.textContent="—";
+  setText("kvFap",r?fmtFap(r.fap):"—");
+  setText("kvSnr",r&&r.snr!=null?r.snr.toFixed(1):"—");
+  setText("kvIn",r&&r.in_window!=null?r.in_window+" / "+r.n_entries:"—");
+  setText("foldNote",cert?`Every entry replotted by where it falls in the ${r.period_days.toFixed(1)}-day cycle.`:"Every entry replotted by where it falls in the cycle.");
+}
+
+function renderTiles(r){
+  const g=r?bigGap(Array.from(r.t)):null;
+  setText("tEntries",r?r.n_entries:"—");
+  setText("tEntriesF",r?"over "+Math.round(r.span_days)+" days":"");
+  setText("tCov",r?Math.round(r.coverage*100)+"%":"—");
+  setText("tCovF",!r?"":g?`longest gap ${Math.round(g.g)} days`:"no gap over two weeks");
+  setText("tCyc",r&&r.n_cycles!=null?r.n_cycles.toFixed(1):"—");setText("tCycF",r?"more cycles, firmer result":"");
+  const ref=r?r.referee:[],pass=ref.filter(c=>c.verdict==="pass").length,
+    notes=ref.filter(c=>c.verdict==="note").length,fails=ref.filter(c=>c.verdict==="fail").length;
+  setText("tRef",ref.length?pass+" / "+ref.length:"—");
+  setText("tRefF",ref.length?[notes?(notes===1?"one note":notes+" notes"):"no notes",fails?(fails===1?"one failure":fails+" failures"):"no failures"].join(", "):"");
+}
+
+const REF_TITLE={permutation:"Permutation test",weekday:"Weekly logging artifact",window_function:"Window function",harmonics:"Harmonics",stability:"Stability (exploratory)"};
+function renderReferee(r){
+  const ul=$("refList");ul.replaceChildren();
+  (r?r.referee:[]).forEach(c=>{
+    const li=document.createElement("li"),pill=document.createElement("span"),p=document.createElement("p"),em=document.createElement("em");
+    const m=c.verdict==="fail"?["fail","✕ failed"]:c.verdict==="note"?["note","! noted"]:["ok",c.name==="permutation"?"✓ passed":"✓ clear"];
+    pill.className="pill "+m[0];pill.textContent=m[1];
+    p.append(REF_TITLE[c.name]||c.name);em.textContent=c.detail;p.appendChild(em);
+    li.append(pill,p);ul.appendChild(li)});
+}
+
+function drawFold(r,cert){
+  const s=$("fold");s.replaceChildren();
+  if(!cert){s.setAttribute("aria-label","No cycle to fold: this result carries no certified period.");return}
+  const W=700,H=270,p={l:44,r:12,t:20,b:34},g=geom(r.window),ym=yMax(r);
   const X=v=>p.l+v*(W-p.l-p.r),Y=v=>H-p.b-v*(H-p.t-p.b);
-  s.appendChild(el("rect",{x:X(PHASE-HALF),y:p.t,width:X(PHASE+HALF)-X(PHASE-HALF),height:H-p.t-p.b,fill:"#FFF4E3",rx:7}));
-  frame(s,W,H,p,[[X(0),"start"],[X(.25),"¼"],[X(.5),"half"],[X(.75),"¾"],[X(1),"end"]],[[Y(0),"0"],[Y(.5),"5"],[Y(1),"10"]]);
-  const l=el("text",{class:"dl",x:X(PHASE),y:p.t-4,"text-anchor":"middle",fill:"#B86800"});l.textContent="attack window";s.appendChild(l);
-  entries.forEach(e=>{const h=inWin(e.ph);
-    const c=el("circle",{cx:X(e.ph),cy:Y(e.v),r:h?5.5:4.5,fill:h?"#F58B00":"#2563EB",stroke:"#fff","stroke-width":2,opacity:h?1:.82});
-    hover(c,`<b>Day ${e.d}</b> · intensity ${(e.v*10).toFixed(1)} · ${h?"inside":"outside"} window`);s.appendChild(c)})})();
+  (g.wraps?[[g.start,1],[0,g.end]]:[[g.start,g.end]]).forEach(([a,b])=>
+    s.appendChild(el("rect",{x:X(a),y:p.t,width:X(b)-X(a),height:H-p.t-p.b,fill:"#FFF4E3",rx:7})));
+  frame(s,W,H,p,[[X(0),"start"],[X(.25),"¼"],[X(.5),"half"],[X(.75),"¾"],[X(1),"end"]],yTicks(r,Y));
+  const l=el("text",{class:"dl",x:X(g.center),y:p.t-4,"text-anchor":"middle",fill:"#B86800"});l.textContent="attack window";s.appendChild(l);
+  for(let i=0;i<r.t.length;i++){const h=inWin(g,r.phase[i]),v=r.y[i]/ym;
+    const c=el("circle",{cx:X(r.phase[i]),cy:Y(v),r:h?5.5:4.5,fill:h?"#F58B00":"#2563EB",stroke:"#fff","stroke-width":2,opacity:h?1:.82});
+    hover(c,`<b>Day ${Math.round(r.t[i])}</b> · intensity ${r.y[i].toFixed(1)} · ${h?"inside":"outside"} window`);s.appendChild(c)}
+  s.setAttribute("aria-label",`Attack intensity against position in the ${r.period_days.toFixed(1)}-day cycle; ${r.in_window} of ${r.n_entries} entries fall inside one window.`);
+}
 
-(()=>{const s=document.getElementById("gauge"),cx=160,cy=150,R=104;
-  const pt=(a,r)=>[cx+r*Math.cos(Math.PI*(1-a)),cy-r*Math.sin(Math.PI*(1-a))];
+/* where "now" sits in the cycle, shared by gauge and calendar */
+function cyclePos(r){const P=r.period_days;return(((nowT(r)/P)%1)+1)%1}
+
+function drawGauge(r,cert){
+  const s=$("gauge");s.replaceChildren();
+  if(!cert){setText("gaugeNote","No certified cycle to place you in.");setText("kvOpens","—");setText("kvLen","—");
+    s.setAttribute("aria-label","No position in the cycle: this result carries no certified period.");return}
+  const P=r.period_days,g=geom(r.window),pos=cyclePos(r),inside=inWin(g,pos),cx=160,cy=150,R=104;
+  const pt=(a,rr)=>[cx+rr*Math.cos(Math.PI*(1-a)),cy-rr*Math.sin(Math.PI*(1-a))];
   const arc=(a0,a1,c)=>{const[x0,y0]=pt(a0,R),[x1,y1]=pt(a1,R);
     s.appendChild(el("path",{d:`M${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}`,fill:"none",stroke:c,"stroke-width":20,"stroke-linecap":"round"}))};
-  arc(0,PHASE-HALF,"#BFDBFE");arc(PHASE-HALF,PHASE+HALF,"#F58B00");arc(PHASE+HALF,1,"#BFDBFE");
-  const[nx,ny]=pt(19/PERIOD,R);
+  if(g.wraps){arc(0,1,"#BFDBFE");arc(0,g.end,"#F58B00");arc(g.start,1,"#F58B00")}
+  else{arc(0,g.start,"#BFDBFE");arc(g.start,g.end,"#F58B00");arc(g.end,1,"#BFDBFE")}
+  const[nx,ny]=pt(pos,R);
   s.appendChild(el("circle",{cx:nx,cy:ny,r:9,fill:"#1D4ED8",stroke:"#fff","stroke-width":3}));
-  const a=el("text",{x:cx,y:cy-24,"text-anchor":"middle",fill:"#0B0B0C",style:"font:700 38px Inter,sans-serif;letter-spacing:-.03em"});a.textContent="19";
-  const b=el("text",{x:cx,y:cy-4,"text-anchor":"middle",class:"tk"});b.textContent="of 26.4 days";
-  const c=el("text",{x:cx,y:cy+26,"text-anchor":"middle",class:"dl",fill:"#B86800"});c.textContent="approaching the window";
-  s.append(a,b,c)})();
+  const day=Math.floor(pos*P)+1,state_=inside?"inside the window":"outside the window";
+  const a=el("text",{x:cx,y:cy-24,"text-anchor":"middle",fill:"#0B0B0C",style:"font:700 38px Inter,sans-serif;letter-spacing:-.03em"});a.textContent=day;
+  const b=el("text",{x:cx,y:cy-4,"text-anchor":"middle",class:"tk"});b.textContent=`of ${P.toFixed(1)} days`;
+  const c=el("text",{x:cx,y:cy+26,"text-anchor":"middle",class:"dl",fill:"#B86800"});c.textContent=state_;
+  s.append(a,b,c);
+  const toOpen=Math.ceil((((g.start-pos)%1+1)%1)*P);
+  setText("gaugeNote",`Day ${day} of the current cycle.`);
+  setText("kvOpens",inside?"now":"in "+plural(toOpen,"day"));
+  setText("kvLen",plural(Math.max(1,Math.round(g.width*P)),"day"));
+  s.setAttribute("aria-label",`Position in the current cycle: day ${day} of ${P.toFixed(1)}, ${state_}.`);
+}
 
-(()=>{const s=document.getElementById("pgram"),W=640,H=250,p={l:44,r:16,t:22,b:34};
-  const X=v=>p.l+((Math.log(v)-Math.log(3))/(Math.log(80)-Math.log(3)))*(W-p.l-p.r),Y=v=>H-p.b-v*(H-p.t-p.b);
-  const d=el("defs"),g=el("linearGradient",{id:"bg",x1:0,y1:0,x2:0,y2:1});
-  g.append(el("stop",{offset:"0%","stop-color":"#2563EB","stop-opacity":".26"}),el("stop",{offset:"100%","stop-color":"#2563EB","stop-opacity":"0"}));
-  d.appendChild(g);s.appendChild(d);
-  frame(s,W,H,p,[[X(3),"3 d"],[X(7),"7"],[X(13.2),"13"],[X(26.4),"26"],[X(50),"50"],[X(80),"80"]],[[Y(0),"0"],[Y(.5),".5"],[Y(1),"1"]]);
-  const bump=(v,c,w,a)=>a*Math.exp(-Math.pow(Math.log(v/c)/w,2)),pts=[];
-  for(let i=0;i<=320;i++){const v=3*Math.pow(80/3,i/320);
-    pts.push([X(v),Y(Math.min(.055+.04*Math.abs(gauss())+bump(v,26.4,.035,.93)+bump(v,13.2,.03,.26),1))])}
+function drawPgram(r,cert){
+  const s=$("pgram");s.replaceChildren();
+  const W=640,H=250,p={l:44,r:16,t:22,b:34};
+  const lo=r?r.period_range_days[0]:3,hi=r?r.period_range_days[1]:80;
+  const X=v=>p.l+((Math.log(v)-Math.log(lo))/(Math.log(hi)-Math.log(lo)))*(W-p.l-p.r),Y=v=>H-p.b-v*(H-p.t-p.b);
+  if(!r||!r.power_curve){s.setAttribute("aria-label","Period search curve not available for this result.");
+    if(r){const t=el("text",{class:"tk",x:W/2,y:H/2,"text-anchor":"middle"});t.textContent="Period search curve not provided";s.appendChild(t)}return}
+  const d=el("defs"),gr=el("linearGradient",{id:"bg",x1:0,y1:0,x2:0,y2:1});
+  gr.append(el("stop",{offset:"0%","stop-color":"#2563EB","stop-opacity":".26"}),el("stop",{offset:"100%","stop-color":"#2563EB","stop-opacity":"0"}));
+  d.appendChild(gr);s.appendChild(d);
+  frame(s,W,H,p,[[X(lo),lo+" d"],[X(7),"7"],[X(14),"14"],[X(28),"28"],[X(50),"50"],[X(hi),String(hi)]],[[Y(0),"0"],[Y(.5),".5"],[Y(1),"1"]]);
+  const per=r.power_curve.periods,pw=r.power_curve.power;
+  const peakNear=c=>{let m=0;for(let i=0;i<per.length;i++)if(Math.abs(per[i]/c-1)<.05&&pw[i]>m)m=pw[i];return m};
+  const pts=per.map((v,i)=>[X(v),Y(pw[i])]);
   const d2="M"+pts.map(q=>q[0].toFixed(1)+" "+q[1].toFixed(1)).join("L");
-  s.appendChild(el("path",{d:d2+`L${X(80)} ${Y(0)}L${X(3)} ${Y(0)}Z`,fill:"url(#bg)"}));
+  s.appendChild(el("path",{d:d2+`L${X(per[per.length-1])} ${Y(0)}L${X(per[0])} ${Y(0)}Z`,fill:"url(#bg)"}));
   s.appendChild(el("path",{d:d2,fill:"none",stroke:"#2563EB","stroke-width":2,"stroke-linejoin":"round"}));
-  s.appendChild(el("line",{x1:X(26.4),y1:p.t,x2:X(26.4),y2:H-p.b,stroke:"#F58B00","stroke-width":1.5,"stroke-dasharray":"3 4"}));
-  s.appendChild(el("circle",{cx:X(26.4),cy:Y(.93),r:6,fill:"#F58B00",stroke:"#fff","stroke-width":2.5}));
-  const t=el("text",{class:"dl",x:X(26.4)+11,y:Y(.95),fill:"#B86800"});t.textContent="26.4 d";s.appendChild(t);
-  const h=el("text",{class:"tk",x:X(13.2),y:Y(.29),"text-anchor":"middle"});h.textContent="harmonic";s.appendChild(h)})();
+  let alt="Power against trial period.";
+  if(cert){const P=r.period_days,pk=peakNear(P);
+    s.appendChild(el("line",{x1:X(P),y1:p.t,x2:X(P),y2:H-p.b,stroke:"#F58B00","stroke-width":1.5,"stroke-dasharray":"3 4"}));
+    s.appendChild(el("circle",{cx:X(P),cy:Y(pk),r:6,fill:"#F58B00",stroke:"#fff","stroke-width":2.5}));
+    const t=el("text",{class:"dl",x:X(P)+11,y:Y(Math.min(1,pk+.02)),fill:"#B86800"});t.textContent=P.toFixed(1)+" d";s.appendChild(t);
+    alt=`Power against trial period, with a sharp peak at ${P.toFixed(1)} days`;
+    const hm=r.referee.find(c=>c.name==="harmonics"&&c.verdict==="note");
+    if(hm){const cands=[P/2,P/3,2*P].filter(v=>v>=lo&&v<=hi).sort((a,b)=>peakNear(b)-peakNear(a));
+      if(cands.length){const h=cands[0],hp=peakNear(h),t2=el("text",{class:"tk",x:X(h),y:Y(hp+.03),"text-anchor":"middle"});
+        t2.textContent="harmonic";s.appendChild(t2);alt+=` and a harmonic at ${h.toFixed(1)} days`}}
+    alt+="."}
+  s.setAttribute("aria-label",alt);
+}
 
-(()=>{const s=document.getElementById("raw"),W=1000,H=220,p={l:44,r:14,t:18,b:34};
-  const X=d=>p.l+(d/241)*(W-p.l-p.r),Y=v=>H-p.b-v*(H-p.t-p.b);
+function drawCal(r,cert){
+  const c=$("cal");c.replaceChildren();
+  if(!cert){["calA","calW","calB"].forEach(i=>setText(i,""));return}
+  const P=r.period_days,g=geom(r.window),steps=["#EFF6FF","#DBEAFE","#BFDBFE","#60A5FA","#2563EB","#1D4ED8"];
+  const now=new Date(),base=new Date(now.getFullYear(),now.getMonth(),now.getDate()),t0=nowT(r);
+  const fmt=dt=>dt.toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+  const days=[];
+  for(let k=0;k<30;k++){
+    const ph=(((t0+k)/P)%1+1)%1,dist=circDist(ph,g.center),inw=inWin(g,ph);
+    const i=document.createElement("i");
+    i.style.background=steps[Math.max(0,Math.min(5,5-Math.round(dist/.5*5)))];
+    if(inw)i.dataset.w="1";
+    const dt=new Date(base.getFullYear(),base.getMonth(),base.getDate()+k);days.push({dt,inw});
+    hover(i,`<b>${fmt(dt)}</b> · ${inw?"inside window":"outside window"}`);
+    c.appendChild(i)}
+  setText("calA",fmt(days[0].dt));setText("calB",fmt(days[29].dt));
+  const a=days.findIndex(d=>d.inw);
+  if(a<0)setText("calW","no window in this period");
+  else{let b=a;while(b+1<30&&days[b+1].inw)b++;
+    const sameMonth=days[a].dt.getMonth()===days[b].dt.getMonth();
+    setText("calW","window "+(a===b?fmt(days[a].dt):sameMonth?`${days[a].dt.getDate()}–${fmt(days[b].dt)}`:`${fmt(days[a].dt)}–${fmt(days[b].dt)}`))}
+}
+
+function drawRaw(r){
+  const s=$("raw");s.replaceChildren();
+  if(!r){s.setAttribute("aria-label","No diary loaded.");$("rawNote").textContent="No diary loaded.";return}
+  const W=1000,H=220,p={l:44,r:14,t:18,b:34},span=r.span_days,ym=yMax(r);
+  const X=d=>p.l+(d/span)*(W-p.l-p.r),Y=v=>H-p.b-v*(H-p.t-p.b);
   const d=el("defs"),pat=el("pattern",{id:"hatch",width:6,height:6,patternTransform:"rotate(45)",patternUnits:"userSpaceOnUse"});
   pat.appendChild(el("line",{x1:0,y1:0,x2:0,y2:6,stroke:"#2563EB","stroke-width":3.2,opacity:".5"}));
   d.appendChild(pat);s.appendChild(d);
-  s.appendChild(el("rect",{x:X(128),y:p.t,width:X(150)-X(128),height:H-p.t-p.b,fill:"#F8F9FB",rx:6}));
-  frame(s,W,H,p,[[X(0),"day 0"],[X(60),"60"],[X(120),"120"],[X(180),"180"],[X(240),"240"]],[[Y(0),"0"],[Y(.5),"5"],[Y(1),"10"]]);
-  const g=el("text",{class:"tk",x:X(139),y:Y(.84),"text-anchor":"middle"});g.textContent="21 days, no entries";s.appendChild(g);
-  entries.forEach(e=>{const h=inWin(e.ph);
-    const r=el("rect",{x:X(e.d)-3.5,y:Y(e.v),width:7,height:Y(0)-Y(e.v),rx:3.5,fill:h?"#F58B00":"url(#hatch)"});
-    hover(r,`<b>Day ${e.d}</b> · intensity ${(e.v*10).toFixed(1)}`);s.appendChild(r)})})();
+  const gap=bigGap(Array.from(r.t));
+  if(gap)s.appendChild(el("rect",{x:X(gap.a),y:p.t,width:X(gap.b)-X(gap.a),height:H-p.t-p.b,fill:"#F8F9FB",rx:6}));
+  const step=span>=200?60:span>=100?30:span>=40?10:5,xs=[];
+  for(let v=0;v<=span;v+=step)xs.push([X(v),v===0?"day 0":String(v)]);
+  frame(s,W,H,p,xs,yTicks(r,Y));
+  if(gap){const gt=el("text",{class:"tk",x:X((gap.a+gap.b)/2),y:Y(.84),"text-anchor":"middle"});gt.textContent=`${Math.round(gap.g)} days, no entries`;s.appendChild(gt)}
+  const g=isCertified(r)?geom(r.window):null;
+  for(let i=0;i<r.t.length;i++){const h=g?inWin(g,r.phase[i]):false,v=r.y[i]/ym;
+    const rc=el("rect",{x:X(r.t[i])-3.5,y:Y(v),width:7,height:Y(0)-Y(v),rx:3.5,fill:h?"#F58B00":"url(#hatch)"});
+    hover(rc,`<b>Day ${Math.round(r.t[i])}</b> · intensity ${r.y[i].toFixed(1)}`);s.appendChild(rc)}
+  s.setAttribute("aria-label",`Attack intensity over ${Math.round(span)} days, irregularly spaced${gap?`, with a ${Math.round(gap.g)}-day gap`:""}.`);
+  $("rawNote").textContent=`Unevenly spaced${gap?`, with a ${Math.round(gap.g)}-day gap`:""}. Fourier analysis cannot read a series with holes; this method comes from astronomy, where the sky is clouded over half the time.`;
+}
 
-(()=>{const c=document.getElementById("cal"),steps=["#EFF6FF","#DBEAFE","#BFDBFE","#60A5FA","#2563EB","#1D4ED8"];
-  for(let k=0;k<30;k++){
-    const ph=(((19+k)/PERIOD)%1+1)%1,dist=Math.min(Math.abs(ph-PHASE),1-Math.abs(ph-PHASE));
-    const i=document.createElement("i");
-    i.style.background=steps[Math.max(0,Math.min(5,5-Math.round(dist/.5*5)))];
-    if(inWin(ph))i.dataset.w="1";
-    const dt=new Date(2026,11,2+k);
-    hover(i,`<b>${dt.toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</b> · ${inWin(ph)?"inside window":"outside window"}`);
-    c.appendChild(i)}})();
+/* boot: no backend yet, so the generator runs only with ?demo=1.
+   Kept before the cohort code so the seeded random sequence is unchanged. */
+render(new URLSearchParams(location.search).get("demo")==="1"?demoResult():null);
 
 /* cohort table */
 (()=>{

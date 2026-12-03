@@ -46,9 +46,9 @@
 
   <div class="head">
     <h1>Overview</h1>
-    <button class="chip"><span class="dot"></span>Migraine <b>MIG-04</b></button>
+    <button class="chip" id="chipLabel"><span class="dot"></span>Migraine <b>MIG-04</b></button>
     <div class="push">
-      <button class="chip">Last <b>241 days</b></button>
+      <button class="chip" id="chipSpan">Last <b>241 days</b></button>
       <button class="chip">Export for clinician</button>
     </div>
   </div>
@@ -71,14 +71,14 @@
     <section class="card">
       <div class="chead">
         <div><h2>Folded on the recovered period</h2>
-        <p class="note">Every entry replotted by where it falls in the 26.4-day cycle.</p></div>
+        <p class="note" id="foldNote">Every entry replotted by where it falls in the 26.4-day cycle.</p></div>
         <button class="more" aria-label="Card options">⋯</button>
       </div>
       <div class="strip">
-        <span class="big n">26.4<span>days</span></span>
-        <div class="kv">False-alarm probability<b class="n">0.04%</b></div>
-        <div class="kv">Signal-to-noise<b class="n">7.1</b></div>
-        <div class="kv">Attacks in window<b class="n">31 / 38</b></div>
+        <span class="big n" id="bigPeriod">26.4<span>days</span></span>
+        <div class="kv">False-alarm probability<b class="n" id="kvFap">0.04%</b></div>
+        <div class="kv">Signal-to-noise<b class="n" id="kvSnr">7.1</b></div>
+        <div class="kv">Attacks in window<b class="n" id="kvIn">31 / 38</b></div>
       </div>
       <svg id="fold" viewBox="0 0 700 270" role="img" aria-label="Attack intensity against position in the 26.4-day cycle; entries cluster in one narrow window."></svg>
       <div class="legend">
@@ -89,20 +89,20 @@
     </section>
 
     <section class="card">
-      <div class="chead"><div><h2>Where you are now</h2><p class="note">Day 19 of the current cycle.</p></div></div>
+      <div class="chead"><div><h2>Where you are now</h2><p class="note" id="gaugeNote">Day 19 of the current cycle.</p></div></div>
       <svg id="gauge" viewBox="0 0 320 186" role="img" aria-label="Position in the current cycle: day 19 of 26.4, approaching the attack window."></svg>
       <div class="strip" style="border:0;padding:0;margin:10px 0 0">
-        <div class="kv">Window opens<b class="n">in 4 days</b></div>
-        <div class="kv">Window length<b class="n">4 days</b></div>
+        <div class="kv">Window opens<b class="n" id="kvOpens">in 4 days</b></div>
+        <div class="kv">Window length<b class="n" id="kvLen">4 days</b></div>
       </div>
     </section>
   </div>
 
   <div class="grid g-4 mt">
-    <div class="card tile"><div class="lab">Entries logged</div><div class="val n">38</div><div class="foot">over 241 days</div></div>
-    <div class="card tile"><div class="lab">Diary coverage</div><div class="val n">91%</div><div class="foot">one 21-day gap</div></div>
-    <div class="card tile"><div class="lab">Cycles observed</div><div class="val n">9.1</div><div class="foot">more cycles, firmer result</div></div>
-    <div class="card tile"><div class="lab">Referee checks</div><div class="val n">3 / 4</div><div class="foot">one note, no failures</div></div>
+    <div class="card tile"><div class="lab">Entries logged</div><div class="val n" id="tEntries">38</div><div class="foot" id="tEntriesF">over 241 days</div></div>
+    <div class="card tile"><div class="lab">Diary coverage</div><div class="val n" id="tCov">91%</div><div class="foot" id="tCovF">one 21-day gap</div></div>
+    <div class="card tile"><div class="lab">Cycles observed</div><div class="val n" id="tCyc">9.1</div><div class="foot" id="tCycF">more cycles, firmer result</div></div>
+    <div class="card tile"><div class="lab">Referee checks</div><div class="val n" id="tRef">3 / 4</div><div class="foot" id="tRefF">one note, no failures</div></div>
   </div>
 
   <div class="grid g-half mt">
@@ -113,7 +113,7 @@
     <section class="card">
       <div class="chead"><div><h2>Next 30 days</h2><p class="note">Shaded by position in the cycle. Outlined days are the projected window.</p></div></div>
       <div class="cal" id="cal"></div>
-      <div class="callab"><span>2 Dec</span><span>window 15–18 Dec</span><span>31 Dec</span></div>
+      <div class="callab"><span id="calA">2 Dec</span><span id="calW">window 15–18 Dec</span><span id="calB">31 Dec</span></div>
       <div class="legend"><span>Lighter</span><span><i class="sw" style="background:#DBEAFE"></i><i class="sw" style="background:#60A5FA"></i><i class="sw" style="background:#1D4ED8"></i></span><span>closer to the window</span></div>
     </section>
   </div>
@@ -121,12 +121,12 @@
   <div class="grid g-2-1 mt">
     <section class="card">
       <div class="chead"><div><h2>The diary as recorded</h2>
-      <p class="note">Unevenly spaced, with a three-week gap. Fourier analysis cannot read a series with holes; this method comes from astronomy, where the sky is clouded over half the time.</p></div></div>
+      <p class="note" id="rawNote">Unevenly spaced, with a three-week gap. Fourier analysis cannot read a series with holes; this method comes from astronomy, where the sky is clouded over half the time.</p></div></div>
       <svg id="raw" viewBox="0 0 1000 220" role="img" aria-label="Attack intensity over 241 days, irregularly spaced, with a three-week gap."></svg>
     </section>
     <section class="card">
       <div class="chead"><div><h2>Referee</h2><p class="note">An agent whose only job is to kill the result.</p></div></div>
-      <ul class="checks">
+      <ul class="checks" id="refList">
         <li><span class="pill ok">✓ passed</span><p>Permutation test<em>Peak beats 9,996 of 10,000 shuffled diaries.</em></p></li>
         <li><span class="pill ok">✓ clear</span><p>Weekly logging artifact<em>No 7-day peak.</em></p></li>
         <li><span class="pill ok">✓ clear</span><p>Window function<em>The May gap produces no alias near 26.4 days.</em></p></li>

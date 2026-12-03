@@ -26,14 +26,14 @@ task's test cannot be made to pass without weakening it.
       particular a `weekday_biased` diary must fail the weekday check, and a
       `one_long_gap` diary whose only peak comes from the gap must fail the
       window-function check.
-- [ ] 9. `engine/pipeline.py`: `analyse(csv_path) -> Result`, wiring ingest →
+- [x] 9. `engine/pipeline.py`: `analyse(csv_path) -> Result`, wiring ingest →
       detrend → search → significance → fold → referee, applying every refusal
       rule from `steering/science.md` in order.
-- [ ] 9b. Status and thresholds: implement the five statuses, the `thresholds`
+- [x] 9b. Status and thresholds: implement the five statuses, the `thresholds`
       list and `eta_days`. Tests: a 6-entry diary is `building`; a 20-entry
       diary with a weak candidate is `provisional` with `period_days` null and
       a non-null `eta_days`; a sparse diary returns `logging_too_sparse`.
-- [ ] 10. `tests/test_injection_recovery.py`: the full grid from requirement 8.
+- [x] 10. `tests/test_injection_recovery.py`: the full grid from requirement 8.
       This is the suite the hook runs.
 - [ ] 11. `mcp_server/server.py`: the four MCP tools over `pipeline.analyse` and
       the generator. Register it in `.kiro/settings/mcp.json` and call

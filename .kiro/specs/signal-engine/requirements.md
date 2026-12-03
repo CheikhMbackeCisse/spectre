@@ -135,15 +135,26 @@ that I can judge the result with my own eyes.
 destroy the finding, so that what survives is worth reading.
 
 ### Acceptance criteria
-1. WHEN any result is produced THEN the referee SHALL run all four checks and
-   the result SHALL carry their verdicts before it may be returned.
+1. WHEN a candidate period exists, including a `provisional` or `not_significant`
+   one, THEN the referee SHALL run all of its checks and the result SHALL carry
+   their verdicts before it may be returned. The referee SHALL be skipped only
+   for `building`, where no candidate may be returned. A failing check SHALL
+   change the status to `rejected` only for a significant result; on a
+   `provisional` result a failing check other than the permutation check SHALL be
+   named in `reason`, so that a candidate resembling the user's logging habit is
+   reported as such.
 2. The referee SHALL run a permutation check and report the observed rank.
 3. The referee SHALL run a weekday-artifact check and SHALL fail the result IF
    entry timestamps are non-uniform across weekdays AND the candidate period is
-   within 5% of 7, 14 or 28 days.
+   within 5% of 3.5, 7, 14 or 28 days (3.5 is the first harmonic of a weekly
+   habit). Weekdays SHALL be derived from the real calendar date of the first
+   entry.
 4. The referee SHALL compute the periodogram of the sampling times alone and
    SHALL fail the result IF that window function peaks within 5% of the
-   candidate period.
+   candidate period. This check SHALL apply only to candidates shorter than a
+   third of the span. In addition, WHEN weekday logging is non-uniform AND a peak
+   of at least half the candidate's power lies within 3% of |1/P ± k/7| for
+   k = 1, 2 or 3, the referee SHALL fail the candidate as a weekly alias.
 5. WHEN a secondary peak lies within 3% of P/2, P/3 or 2P THEN the referee SHALL
    label it a harmonic with verdict `note`, never as an independent cycle.
 6. IF any check fails THEN the result status SHALL be `rejected` and SHALL carry
@@ -159,6 +170,11 @@ really there and does not invent ones that are not.
    injected period, a chosen noise level and a chosen gap pattern.
 2. WHEN the injection-recovery suite runs THEN it SHALL inject 7, 13, 15, 21,
    26.4 and 31 days at three noise levels and three gap patterns, and SHALL
-   assert recovery within 3% for at least 90% of cases.
+   assert recovery within 3% for at least 90% of cases. The 7-day period with
+   the `weekday_biased` gap pattern SHALL be excluded from the recovery grid,
+   because a 7-day cycle logged on three fixed weekdays cannot be told from the
+   logging habit and requirement 7.3 requires the weekday check to reject it.
+   Those three cells (one per noise level) SHALL instead be asserted as expected
+   rejections: the weekday check must fail them and the status must be `rejected`.
 3. WHEN the suite runs on pure-noise diaries THEN the false-positive rate SHALL
    be at or below 5%.

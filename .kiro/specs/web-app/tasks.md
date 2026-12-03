@@ -1,6 +1,6 @@
 # Web app — tasks
 
-- [ ] 1. Split `ui-reference.html` into `web/index.html`, `web/styles.css` and
+- [x] 1. Split `ui-reference.html` into `web/index.html`, `web/styles.css` and
       `web/app.js` with no visual change. Verify side by side before continuing.
 - [ ] 2. Replace the synthetic `entries` generator with a `render(result)` that
       takes the API shape. Keep the generator behind a `?demo=1` flag so the
