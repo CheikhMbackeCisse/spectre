@@ -20,7 +20,7 @@ pytest -q
 
 The default run is the fast suite. The injection-recovery validation is marked `slow` and takes about 10 minutes:
 
-```ash
+```bash
 pytest -m slow
 ```
 
