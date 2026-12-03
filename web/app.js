@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);
 const show=(e,h)=>{tip.innerHTML=h;tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,innerWidth-200)+"px";tip.style.top=(e.clientY-42)+"px"};
 const hide=()=>tip.style.opacity=0;
 const hover=(n,h)=>{n.addEventListener("pointerenter",e=>show(e,h));n.addEventListener("pointermove",e=>show(e,h));n.addEventListener("pointerleave",hide)};
-const state={view:"patient",result:null,cohort:null,asking:false};
+const state={view:"patient",result:null,cohort:null,asking:false,selected:null};
 
 /* ---------- helpers shared by every chart ---------- */
 const circDist=(a,b)=>{const d=Math.abs(a-b)%1;return Math.min(d,1-d)};
@@ -335,38 +335,68 @@ $("dropZone").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.
    Kept before the cohort code so the seeded random sequence is unchanged. */
 {const q=new URLSearchParams(location.search);
   if(q.get("demo")==="1")render(demoResult());
+  else if(q.get("patient")||q.get("view")==="clinic")render(null);
   else{render(null);const s=q.get("sample");loadSample(SAMPLE_LABEL[s]?s:"injected_26d")}}
 
-/* cohort table */
-(()=>{
-  const rows=[
-    ["MIG-04","Migraine",38,241,9.1,"26.4 d","0.04%","7.1","3/4","15 Dec","strong"],
-    ["SZR-11","Focal epilepsy",71,402,15.2,"26.1 d","0.01%","9.4","4/4","9 Dec","strong"],
-    ["CLH-02","Cluster headache",54,96,13.7,"7.0 d","0.3%","5.2","4/4","6 Dec","strong"],
-    ["END-07","Endometriosis",33,208,7.4,"28.2 d","1.8%","3.9","3/4","21 Dec","weak"],
-    ["SZR-19","Focal epilepsy",46,330,11.0,"29.8 d","2.4%","3.4","2/4","27 Dec","weak"],
-    ["MIG-22","Migraine",19,121,4.6,"—","—","—","—","needs data","none"],
-  ];
-  const tb=document.getElementById("cohort");
-  rows.forEach((r,idx)=>{
-    const tr=document.createElement("tr");
-    if(!idx)tr.setAttribute("aria-selected","true");
-    const spark=r[10]==="none"?'<span class="tk" style="color:#98A1B0">—</span>':miniFold(r[10]==="strong"?.9:.5);
-    tr.innerHTML=`<td class="pid">${r[0]}<em>${r[1]}</em></td><td class="n">${r[2]}</td><td class="n">${r[3]} d</td>
-      <td class="n">${r[4]}</td><td class="r n">${r[5]}</td><td class="r n">${r[6]}</td><td class="r n">${r[7]}</td>
-      <td><span class="tag ${r[10]}">${r[8]}</span></td><td style="width:92px">${spark}</td><td class="r n">${r[9]}</td>`;
-    tr.addEventListener("click",()=>{tb.querySelectorAll("tr").forEach(x=>x.removeAttribute("aria-selected"));tr.setAttribute("aria-selected","true")});
-    tb.appendChild(tr)})})();
-
-function miniFold(strength){
-  let o='<svg viewBox="0 0 84 26" style="width:84px">';
-  o+='<rect x="34" y="1" width="16" height="24" rx="3" fill="#FFF4E3"/>';
-  for(let i=0;i<26;i++){
-    const x=2+i*3.1,ph=i/26,d=Math.abs(ph-.5),hot=d<.1;
-    const v=hot?strength*(1-d/.1)*18+4:4+Math.abs(gauss())*3*(1-strength);
-    o+=`<circle cx="${x.toFixed(1)}" cy="${(24-v).toFixed(1)}" r="1.9" fill="${hot?"#F58B00":"#2563EB"}" opacity="${hot?1:.55}"/>`}
-  return o+"</svg>"}
-
+/* ---------- clinic view: data-readiness triage, all rows synthetic ---------- */
+const STATUS_WORD={certified:["cert","certified"],provisional:["prov","provisional"],building:["build","needs data"],
+  not_significant:["nosig","no cycle found"],rejected:["rej","✕ rejected"]};
+const cell=(tr,text,cls)=>{const td=document.createElement("td");if(cls)td.className=cls;td.textContent=text;tr.appendChild(td);return td};
+/* the fold column: only a certified result has a phase to fold on */
+function miniFold(r){
+  const s=document.createElementNS(SV,"svg");s.setAttribute("viewBox","0 0 84 26");s.style.width="84px";
+  if(!isCertified(r)){s.setAttribute("aria-label","No fold: no certified period");const t=el("text",{class:"tk",x:2,y:17});t.textContent="—";s.appendChild(t);return s}
+  const g=geom(r.window),ym=yMax(r);
+  s.setAttribute("role","img");s.setAttribute("aria-label",`Fold on ${r.period_days.toFixed(1)} days: ${r.in_window} of ${r.n_entries} entries inside one window`);
+  (g.wraps?[[g.start,1],[0,g.end]]:[[g.start,g.end]]).forEach(([a,b])=>s.appendChild(el("rect",{x:2+a*80,y:1,width:Math.max(1,(b-a)*80),height:24,rx:3,fill:"#FFF4E3"})));
+  for(let i=0;i<r.t.length;i++){const h=inWin(g,r.phase[i]);
+    s.appendChild(el("circle",{cx:(2+r.phase[i]*80).toFixed(1),cy:(24-(r.y[i]/ym)*20).toFixed(1),r:1.5,fill:h?"#F58B00":"#2563EB",opacity:h?1:.5}))}
+  return s;
+}
+function renderCohort(c){
+  state.cohort=c;
+  const tb=$("cohort");tb.replaceChildren();
+  const rows=c.rows,n=s=>rows.filter(r=>r.status===s).length;
+  setText("cCert",n("certified"));setText("cProv",n("provisional"));setText("cBuild",n("building"));setText("cRej",n("rejected"));
+  setText("cCertF","significant and referee-clean");setText("cProvF","candidate forming, not confirmed");
+  setText("cBuildF","too little diary to search yet");setText("cRejF","failed a referee check");
+  const ns=n("not_significant");
+  setText("cohortNote",`${rows.length} patients. ${ns} with enough data and no cycle found at this confidence. These counts describe diary readiness, not who should be treated. ${c.marker}`);
+  rows.forEach(row=>{
+    const tr=document.createElement("tr"),r=row.result,cert=row.status==="certified";
+    tr.tabIndex=0;tr.dataset.id=row.id;
+    if(state.selected===row.id)tr.setAttribute("aria-selected","true");
+    const pid=document.createElement("td");pid.className="pid";pid.textContent=row.id;
+    const em=document.createElement("em");em.textContent=row.condition;pid.appendChild(em);tr.appendChild(pid);
+    cell(tr,row.n_entries,"n");cell(tr,Math.round(row.span_days)+" d","n");
+    cell(tr,row.n_cycles!=null?row.n_cycles.toFixed(1):"—","n");
+    cell(tr,cert?row.period_days.toFixed(1)+" d":"—","r n");
+    cell(tr,row.status==="building"?"—":fmtFap(row.fap),"r n");
+    cell(tr,row.snr!=null&&cert?row.snr.toFixed(1):"—","r n");
+    cell(tr,row.referee_total?row.referee_pass+"/"+row.referee_total:"—");
+    const f=document.createElement("td");f.style.width="92px";f.appendChild(miniFold(r));tr.appendChild(f);
+    const st=document.createElement("td"),tag=document.createElement("span"),w=STATUS_WORD[row.status]||["prov",row.status];
+    tag.className="tag "+w[0];tag.textContent=w[1];st.appendChild(tag);tr.appendChild(st);
+    const open=()=>openPatient(row);
+    tr.addEventListener("click",open);
+    tr.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
+    tb.appendChild(tr)});
+}
+function openPatient(row){
+  state.selected=row.id;
+  document.querySelectorAll("#cohort tr").forEach(x=>x.toggleAttribute("aria-selected",x.dataset.id===row.id));
+  markSample(null);setView(true);render(row.result);
+  setMsg(`${row.id} ${row.condition}: synthetic demonstration patient.`);
+}
+let cohortLoading=null;
+function ensureCohort(){
+  if(state.cohort)return Promise.resolve(state.cohort);
+  if(cohortLoading)return cohortLoading;
+  setText("cohortNote","Analysing the cohort. The first request takes about two minutes while the engine runs on every diary.");
+  cohortLoading=getJSON("cohort").then(c=>{renderCohort(c);return c})
+    .catch(e=>{setText("cohortNote",e.message);cohortLoading=null;throw e});
+  return cohortLoading;
+}
 /* view switch */
 const vP=document.getElementById("vPatient"),vC=document.getElementById("vClinic");
 const setView=p=>{
@@ -375,8 +405,14 @@ const setView=p=>{
   vP.setAttribute("aria-pressed",p);vC.setAttribute("aria-pressed",!p);
   document.querySelectorAll("#mainnav button").forEach((b,i)=>b.toggleAttribute("aria-current",i===0&&true));
   scrollTo(0,0)};
-vP.onclick=()=>setView(true);vC.onclick=()=>setView(false);
+vP.onclick=()=>setView(true);vC.onclick=()=>{setView(false);ensureCohort().catch(()=>{})};
 
 document.querySelectorAll("#mainnav button,#mobilenav button").forEach(b=>b.addEventListener("click",()=>{
   const g=b.parentElement;g.querySelectorAll("button").forEach(x=>x.removeAttribute("aria-current"));
   b.setAttribute("aria-current","page")}));
+
+/* ?view=clinic opens the clinic table; ?patient=ID opens that cohort patient */
+{const q=new URLSearchParams(location.search),pid=q.get("patient");
+  if(pid||q.get("view")==="clinic"){
+    if(!pid)setView(false);
+    ensureCohort().then(c=>{const row=pid&&c.rows.find(r=>r.id===pid);if(row)openPatient(row)}).catch(()=>{})}}

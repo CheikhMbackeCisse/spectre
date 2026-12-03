@@ -2,6 +2,7 @@
 
 ``POST /analyse``      multipart CSV upload -> ``Result`` as JSON.
 ``GET  /sample/{id}``  ``Result`` for a bundled synthetic demonstration diary.
+``GET  /cohort``       synthetic clinic table, one analysed row per patient.
 ``/``                  the static page in ``web/``, so one process serves both.
 
 Run from the ``spectre`` directory: ``uvicorn api.app:app``.
@@ -16,13 +17,22 @@ from pathlib import Path
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
 
+from contextlib import asynccontextmanager
+
+from api.cohort import CohortModel, get_cohort, warm_in_background
 from api.analysis import SAMPLE_IDS, SAMPLES_DIR, analyse_diary_file, sample_result
 from api.models import AnalysisModel
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
-app = FastAPI(title="Spectre")
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    warm_in_background()  # the cohort takes about two minutes to analyse; start now
+    yield
+
+
+app = FastAPI(title="Spectre", lifespan=lifespan)
 
 
 @app.post("/analyse", response_model=AnalysisModel)
@@ -51,6 +61,15 @@ def get_sample(sample_id: str) -> AnalysisModel:
     if not (SAMPLES_DIR / f"{sample_id}.csv").is_file():
         raise HTTPException(status_code=404, detail="sample file not bundled")
     return sample_result(sample_id)
+
+
+@app.get("/cohort", response_model=CohortModel)
+def get_cohort_table() -> CohortModel:
+    """Synthetic clinic table, sorted by false-alarm probability (ascending).
+
+    Waits for the first build to finish, then answers from memory.
+    """
+    return get_cohort()
 
 
 # Mounted last so the API routes above win.

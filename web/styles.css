@@ -173,3 +173,10 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 .prog .pill.todo{background:#F1F2F5;color:var(--sub)}
 .state .eta{margin:12px 0 0;font-size:14.5px}
 #patient[data-status="building"] #midRow>*,#patient[data-status="not_significant"] #pgCard,#patient[data-status="rejected"] #pgCard{max-width:780px}
+/* ---------- clinic ---------- */
+.synth{border-color:#F5C77E;background:var(--sig50)}
+.synth b{color:var(--sig700)}
+.tag.cert{background:var(--sig50);color:var(--sig700)}
+.tag.prov,.tag.build,.tag.nosig{background:#F1F2F5;color:var(--sub)}
+.tag.rej{background:#FDECEA;color:#B42318}
+tbody tr:focus-visible{outline:2px solid var(--b600);outline-offset:-2px}

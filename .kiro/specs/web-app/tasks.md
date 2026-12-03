@@ -7,7 +7,7 @@
       page still renders with no backend.
 - [x] 3. Wire `POST /analyse` and the three bundled samples.
 - [x] 4. Build the four render states. Screenshot each.
-- [ ] 5. Clinic view: `GET /cohort`, table rows, computed counters, row
+- [x] 5. Clinic view: `GET /cohort`, table rows, computed counters, row
       selection loading the patient view.
 - [ ] 6. `POST /ask` and the answer panel, with the result's FAP and entry count
       shown beside every answer.

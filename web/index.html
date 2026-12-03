@@ -171,44 +171,43 @@
 
   <div class="head">
     <h1>Cohort</h1>
-    <button class="chip">Neurology · <b>Clinique de Thiès</b></button>
+    <span class="chip synth"><span class="dot"></span><b>Synthetic demonstration data</b></span>
     <div class="push">
-      <button class="chip">Condition <b>All</b></button>
-      <button class="chip">Sort <b>Signal strength</b></button>
-      <button class="chip">Export CSV</button>
+      <span class="chip">Sorted by <b>false-alarm probability, lowest first</b></span>
     </div>
   </div>
 
   <section class="ask">
     <div class="row">
       <svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.4L19 10.3l-5.1 1.9L12 17.6l-1.9-5.4L5 10.3l5.1-1.9z" fill="#2563EB"/><circle cx="19" cy="18" r="2" fill="#F58B00"/></svg>
-      <input value="Which patients have a window falling in the next two weeks?" aria-label="Ask Spectre about this cohort">
+      <input value="" placeholder="Ask about the selected patient, for example: what is still needed for this diary?" aria-label="Ask Spectre about the selected patient">
       <button class="send">Ask</button>
     </div>
     <div class="sugg">
-      <button>Who needs more diary data?</button>
-      <button>Which results survived the referee?</button>
-      <button>Summarise MIG-04 for a referral letter</button>
+      <button>What is still needed for this diary?</button>
+      <button>Which checks did this result survive?</button>
+      <button>Why is this not a coincidence?</button>
     </div>
   </section>
 
-  <div class="grid g-4">
-    <div class="card tile"><div class="lab">Patients tracked</div><div class="val n">42</div><div class="foot">9 conditions</div></div>
-    <div class="card tile"><div class="lab">Usable cycle found</div><div class="val n">27</div><div class="foot">64% of the cohort</div></div>
-    <div class="card tile"><div class="lab">Window within 14 days</div><div class="val n">11</div><div class="foot">candidates for timed prophylaxis</div></div>
-    <div class="card tile"><div class="lab">Insufficient data</div><div class="val n">8</div><div class="foot">fewer than 4 cycles logged</div></div>
+  <div class="grid g-4" id="cohortTiles">
+    <div class="card tile"><div class="lab">Certified</div><div class="val n" id="cCert">—</div><div class="foot" id="cCertF"></div></div>
+    <div class="card tile"><div class="lab">Provisional</div><div class="val n" id="cProv">—</div><div class="foot" id="cProvF"></div></div>
+    <div class="card tile"><div class="lab">Building</div><div class="val n" id="cBuild">—</div><div class="foot" id="cBuildF"></div></div>
+    <div class="card tile"><div class="lab">Rejected</div><div class="val n" id="cRej">—</div><div class="foot" id="cRejF"></div></div>
   </div>
+  <p class="note" id="cohortNote" role="status"></p>
 
   <div class="grid g-2-1 mt">
     <section class="card">
-      <div class="chead"><div><h2>Patients by signal strength</h2>
-      <p class="note">Sorted by false-alarm probability. The fold column is each patient's own phase-folded diary.</p></div></div>
+      <div class="chead"><div><h2>Whose diary can answer the cycle question yet</h2>
+      <p class="note">Sorted by false-alarm probability. The fold column is each patient's own phase-folded diary. Select a row to open that patient.</p></div></div>
       <div class="tablewrap">
         <table>
           <thead><tr>
             <th>Patient</th><th>Entries</th><th>Span</th><th>Cycles</th>
             <th class="r">Period</th><th class="r">FAP</th><th class="r">SNR</th>
-            <th>Referee</th><th>Fold</th><th class="r">Next window</th>
+            <th>Referee</th><th>Fold</th><th>Diary status</th>
           </tr></thead>
           <tbody id="cohort"></tbody>
         </table>
@@ -227,7 +226,7 @@
     </section>
   </div>
 
-  <p class="note" style="max-width:82ch;margin-top:18px">Decision support only. Spectre characterises timing in self-reported records; it does not diagnose, infer cause, or recommend treatment. Forward projection of multiday cycles is contested in the literature and is presented as a hypothesis.</p>
+  <p class="note" style="max-width:82ch;margin-top:18px">This table shows whether each diary holds enough data to test for a cycle. It does not rank patients for treatment. Spectre characterises timing in self-reported records; it does not diagnose, infer cause, or recommend treatment. All patients shown are synthetic.</p>
 </div>
 
 <nav class="tabbar" id="mobilenav">
