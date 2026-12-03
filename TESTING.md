@@ -36,3 +36,17 @@ The suite covers ingestion, detrending, the period search, phase folding, signif
      how to run Spectre on it, and the result a judge should expect to see. -->
 
 _To be added._
+
+## Try the web page: two routes
+
+### Route 1: static demo (quick look, nothing to install)
+Open `web/index.html` in a browser, by double-clicking it or from a static server. No Python and no backend are needed. The four sample diaries (strong 26-day cycle, too little data, noise only, weekly logging habit) and the clinic view load from pre-computed results in `web/data/`. Uploading your own CSV does not work on this route, and the Ask bar needs the API.
+
+The files in `web/data/` are the engine's own output. To regenerate them after an engine change, run `python scripts/export_static.py` from the repository root (about two minutes, mostly the cohort).
+
+### Route 2: local API (upload your own CSV)
+```bash
+pip install -e ".[dev]"
+uvicorn api.app:app
+```
+Then open http://127.0.0.1:8000/. The API serves the page, runs the engine live, and accepts a CSV through the upload box (`POST /analyse`). When the API is running the page uses it. When it is not reachable the page falls back to `web/data/`.

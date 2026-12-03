@@ -316,11 +316,21 @@ async function getJSON(url,opts){
    (written by scripts/export_static.py). Uploads and /ask still need the API. */
 let staticMode=false;
 async function getLive(url,file){
-  if(staticMode)return getJSON("data/"+file);
+  if(staticMode)return getStatic(file);
   try{return await getJSON(url)}
   catch(e){
     if(!/could not be reached|answered (404|405|501)/.test(e.message))throw e;
-    const r=await getJSON("data/"+file);staticMode=true;return r}
+    const r=await getStatic(file);staticMode=true;return r}
+}
+/* Browsers block fetch() on file:// pages, so if the .json read fails the same
+   data is read from data/static.js, a script tag that works when the page is double-clicked. */
+let bundle=null;
+async function getStatic(file){
+  try{return await getJSON("data/"+file)}catch(e){}
+  if(!bundle)bundle=new Promise((ok,no)=>{const s=document.createElement("script");s.src="data/static.js";
+    s.onload=()=>ok(window.SPECTRE_STATIC);s.onerror=()=>no(new Error("No analysis service and no bundled demo data found."));document.head.appendChild(s)});
+  const b=await bundle;if(!b||!b[file])throw new Error("No analysis service and no bundled demo data found.");
+  return b[file];
 }
 async function loadSample(id){
   markSample(id);setMsg("Analysing "+(SAMPLE_LABEL[id]||id)+"…");
