@@ -2,7 +2,7 @@
   "mcpServers": {
     "spectre-observatory": {
       "command": "python",
-      "args": ["spectre/mcp_server/server.py"],
+      "args": ["mcp_server/server.py"],
       "disabled": false,
       "autoApprove": ["detrend", "periodogram", "fold", "inject_recover"]
     }
