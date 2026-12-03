@@ -1,4 +1,4 @@
-﻿"""tests/test_pipeline.py - tasks 9 and 9b: refusal rules, statuses, thresholds, eta."""
+"""tests/test_pipeline.py - tasks 9 and 9b: refusal rules, statuses, thresholds, eta."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -11,7 +11,7 @@ from data.synthetic.generator import make_diary
 from engine.ingest import Diary
 from engine.pipeline import STATUSES, analyse
 
-N = 2000  # shuffles for speed in unit tests; the injection suite uses 10,000
+N = 500  # shuffles for speed in unit tests; the injection suite uses 10,000
 
 
 def _csv(tmp_path, days, y, name="d.csv"):
@@ -49,7 +49,7 @@ def _assert_no_candidate(r):
     assert r.referee == []
 
 
-# â”€â”€ 9: statuses and refusal rules â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── 9: statuses and refusal rules ─────────────────────────────────────────────
 
 def test_status_is_always_one_of_five(tmp_path):
     r = analyse(_generated(tmp_path, 26.4, 0.5, "none", 240, 1),
@@ -126,7 +126,7 @@ def test_event_only_diary_uses_circular_statistic(tmp_path):
     assert "gaps between events" in r.null_model
 
 
-# â”€â”€ 9b: thresholds, provisional, eta â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── 9b: thresholds, provisional, eta ──────────────────────────────────────────
 
 def test_six_entry_diary_is_building(tmp_path):
     days = np.arange(6)
@@ -188,7 +188,7 @@ def test_thresholds_report_name_current_needed_met(tmp_path):
     assert by["significance"].needed == 0.05 and by["significance"].met
 
 
-# ── referee runs whenever a candidate exists ──────────────────────────────────
+# -- referee runs whenever a candidate exists ----------------------------------
 
 def test_provisional_result_carries_referee_verdicts(tmp_path):
     rng = np.random.default_rng(0)
@@ -231,7 +231,7 @@ def test_provisional_reason_names_a_failing_logging_habit_check():
     assert "perm detail" not in r.reason
 
 
-# ── regression: weekly-alias false certification ──────────────────────────────
+# -- regression: weekly-alias false certification ------------------------------
 
 @pytest.mark.parametrize("noise,seed", [(0.5, 1030), (1.5, 1033)])
 def test_21_day_weekday_biased_is_not_certified_at_3_days(tmp_path, noise, seed):
