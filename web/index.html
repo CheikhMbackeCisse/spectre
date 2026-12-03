@@ -67,6 +67,20 @@
     </div>
   </section>
 
+  <section class="card src" id="source" aria-label="Choose a diary">
+    <div class="srcrow">
+      <span class="lab">Diary</span>
+      <div class="srcbtns" role="group" aria-label="Bundled sample diaries">
+        <button type="button" class="chip" data-sample="injected_26d" aria-pressed="false">Strong 26-day cycle</button>
+        <button type="button" class="chip" data-sample="no_cycle" aria-pressed="false">Noise only</button>
+        <button type="button" class="chip" data-sample="false_weekly" aria-pressed="false">Weekly logging habit</button>
+      </div>
+      <label class="chip upload" id="dropZone">Upload a CSV or drop it here
+        <input type="file" id="fileIn" accept=".csv,text/csv" hidden>
+      </label>
+    </div>
+    <p class="note" id="srcMsg" role="status" aria-live="polite">Bundled diaries are synthetic demonstration data, not records of any person.</p>
+  </section>
   <div class="grid g-hero">
     <section class="card">
       <div class="chead">

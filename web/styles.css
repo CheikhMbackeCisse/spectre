@@ -146,3 +146,14 @@ svg{display:block;width:100%;height:auto;overflow:visible}
   .tabbar button[aria-current]{color:var(--b700)}
   .tabbar button[aria-current] u{opacity:1}
 }
+/* ---------- diary source ---------- */
+.src{margin-bottom:12px}
+.srcrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.srcrow .lab{font-size:13.5px;color:var(--sub);font-weight:500}
+.srcbtns{display:flex;gap:8px;flex-wrap:wrap}
+.chip[aria-pressed="true"]{background:var(--black);border-color:var(--black);color:#fff}
+.chip[aria-pressed="true"] b{color:#fff}
+.chip.upload{border-style:dashed;margin-left:auto}
+.src.drag{outline:2px dashed var(--b600);outline-offset:2px}
+.src .note{margin-top:8px}
+.src .note.err{color:#B42318}

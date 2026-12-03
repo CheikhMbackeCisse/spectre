@@ -76,8 +76,8 @@ function render(r){
 
 function renderHeader(r,cert){
   const chip=$("chipLabel");
-  if(r&&r.label){const parts=r.label.split(" "),id=parts.pop(),dot=document.createElement("span"),b=document.createElement("b");
-    dot.className="dot";b.textContent=id;chip.replaceChildren(dot,parts.join(" ")+" ",b);chip.hidden=false}
+  if(r&&r.label){const dot=document.createElement("span"),b=document.createElement("b");
+    dot.className="dot";b.textContent=r.label;chip.replaceChildren(dot,b);chip.hidden=false}
   else chip.hidden=true;
   const sp=$("chipSpan");
   if(r){const b=document.createElement("b");b.textContent=Math.round(r.span_days)+" days";sp.replaceChildren("Last ",b)}
@@ -233,9 +233,44 @@ function drawRaw(r){
   $("rawNote").textContent=`Unevenly spaced${gap?`, with a ${Math.round(gap.g)}-day gap`:""}. Fourier analysis cannot read a series with holes; this method comes from astronomy, where the sky is clouded over half the time.`;
 }
 
-/* boot: no backend yet, so the generator runs only with ?demo=1.
+/* ---------- loading a diary: bundled samples and upload ---------- */
+const SAMPLE_LABEL={injected_26d:"Strong 26-day cycle",no_cycle:"Noise only",false_weekly:"Weekly logging habit"};
+const setMsg=(text,err)=>{const m=$("srcMsg");m.textContent=text;m.classList.toggle("err",!!err)};
+const markSample=id=>document.querySelectorAll("#source [data-sample]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sample===id)));
+async function getJSON(url,opts){
+  let res;
+  try{res=await fetch(url,opts)}catch(e){throw new Error("The analysis service could not be reached.")}
+  if(!res.ok){let d="";try{d=(await res.json()).detail||""}catch(e){}
+    throw new Error(d||("The analysis service answered "+res.status+"."))}
+  return res.json();
+}
+async function loadSample(id){
+  markSample(id);setMsg("Analysing "+(SAMPLE_LABEL[id]||id)+"…");
+  try{const r=await getJSON("sample/"+id);r.label=SAMPLE_LABEL[id]||id;
+    render(r);setMsg((SAMPLE_LABEL[id]||id)+": synthetic demonstration diary.")}
+  catch(e){setMsg(e.message,true)}
+}
+async function uploadFile(file){
+  if(!file)return;
+  markSample(null);setMsg("Analysing "+file.name+"…");
+  const fd=new FormData();fd.append("file",file);
+  try{render(await getJSON("analyse",{method:"POST",body:fd}));setMsg(file.name+": analysed.")}
+  catch(e){setMsg(e.message,true)}
+}
+document.querySelectorAll("#source [data-sample]").forEach(b=>b.addEventListener("click",()=>loadSample(b.dataset.sample)));
+$("fileIn").addEventListener("change",e=>{uploadFile(e.target.files[0]);e.target.value=""});
+{const z=$("source");
+  ["dragenter","dragover"].forEach(n=>z.addEventListener(n,e=>{e.preventDefault();z.classList.add("drag")}));
+  ["dragleave","drop"].forEach(n=>z.addEventListener(n,e=>{e.preventDefault();z.classList.remove("drag")}));
+  z.addEventListener("drop",e=>uploadFile(e.dataTransfer.files[0]))}
+$("dropZone").tabIndex=0;
+$("dropZone").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("fileIn").click()}});
+
+/* boot: ?demo=1 runs the generator, ?sample=ID loads a bundled diary, default loads the strong sample.
    Kept before the cohort code so the seeded random sequence is unchanged. */
-render(new URLSearchParams(location.search).get("demo")==="1"?demoResult():null);
+{const q=new URLSearchParams(location.search);
+  if(q.get("demo")==="1")render(demoResult());
+  else{render(null);const s=q.get("sample");loadSample(SAMPLE_LABEL[s]?s:"injected_26d")}}
 
 /* cohort table */
 (()=>{

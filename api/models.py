@@ -60,6 +60,21 @@ class ResultModel(BaseModel):
     y: list[float]
 
 
+class PowerCurveModel(BaseModel):
+    """Periodogram for drawing: trial periods (days) and power scaled to 0..1."""
+
+    periods: list[float]
+    power: list[float]
+
+
+class AnalysisModel(ResultModel):
+    """``ResultModel`` plus the drawing aids the page needs (not engine fields)."""
+
+    power_curve: PowerCurveModel | None = None
+    start_date: str | None = None
+    label: str | None = None
+
+
 def _plain(v: Any) -> Any:
     if isinstance(v, np.ndarray):
         return [float(x) for x in v]

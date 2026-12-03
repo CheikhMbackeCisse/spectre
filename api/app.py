@@ -2,6 +2,7 @@
 
 ``POST /analyse``      multipart CSV upload -> ``Result`` as JSON.
 ``GET  /sample/{id}``  ``Result`` for a bundled synthetic demonstration diary.
+``/``                  the static page in ``web/``, so one process serves both.
 
 Run from the ``spectre`` directory: ``uvicorn api.app:app``.
 """
@@ -13,28 +14,19 @@ import tempfile
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.staticfiles import StaticFiles
 
-from api.models import ResultModel, result_to_model
-from engine.pipeline import analyse
+from api.analysis import SAMPLE_IDS, SAMPLES_DIR, analyse_diary_file, sample_result
+from api.models import AnalysisModel
 
-SAMPLES_DIR = Path(__file__).resolve().parent.parent / "data" / "samples"
-SAMPLE_IDS = ("false_weekly", "injected_26d", "no_cycle")
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
 app = FastAPI(title="Spectre")
 
 
-def _run(path: Path) -> ResultModel:
-    try:
-        return result_to_model(analyse(path))
-    except HTTPException:
-        raise
-    except Exception as e:  # ingest raises for data-quality problems
-        raise HTTPException(status_code=422, detail=str(e)) from e
-
-
-@app.post("/analyse", response_model=ResultModel)
-async def post_analyse(file: UploadFile = File(...)) -> ResultModel:
+@app.post("/analyse", response_model=AnalysisModel)
+async def post_analyse(file: UploadFile = File(...)) -> AnalysisModel:
     """Analyse an uploaded diary CSV."""
     raw = await file.read(MAX_UPLOAD_BYTES + 1)
     if len(raw) > MAX_UPLOAD_BYTES:
@@ -43,17 +35,24 @@ async def post_analyse(file: UploadFile = File(...)) -> ResultModel:
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(raw)
-        return _run(Path(name))
+        label = Path(file.filename or "upload").stem
+        return analyse_diary_file(Path(name), label=label, with_start_date=True)
+    except Exception as e:  # ingest raises for data-quality problems
+        raise HTTPException(status_code=422, detail=str(e)) from e
     finally:
         os.unlink(name)
 
 
-@app.get("/sample/{sample_id}", response_model=ResultModel)
-def get_sample(sample_id: str) -> ResultModel:
+@app.get("/sample/{sample_id}", response_model=AnalysisModel)
+def get_sample(sample_id: str) -> AnalysisModel:
     """Analyse a bundled demonstration diary (synthetic data)."""
     if sample_id not in SAMPLE_IDS:
         raise HTTPException(status_code=404, detail="unknown sample")
-    path = SAMPLES_DIR / f"{sample_id}.csv"
-    if not path.is_file():
+    if not (SAMPLES_DIR / f"{sample_id}.csv").is_file():
         raise HTTPException(status_code=404, detail="sample file not bundled")
-    return _run(path)
+    return sample_result(sample_id)
+
+
+# Mounted last so the API routes above win.
+if WEB_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
