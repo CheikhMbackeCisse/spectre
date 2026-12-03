@@ -1,4 +1,4 @@
-{
+﻿{
   "enabled": true,
   "name": "Injection-recovery gate",
   "description": "After any change to the signal engine, re-run the synthetic injection-recovery suite. This is how astronomers validate a detection pipeline: hide known periods in fake data and check the pipeline finds them. If the recovery rate drops below the floor, the change is rejected.",
@@ -6,8 +6,8 @@
   "when": {
     "type": "fileEdited",
     "patterns": [
-      "spectre/engine/**/*.py",
-      "spectre/mcp_server/**/*.py"
+      "engine/**/*.py",
+      "mcp_server/**/*.py"
     ]
   },
   "then": {
