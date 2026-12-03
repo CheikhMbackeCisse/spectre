@@ -2,6 +2,7 @@
 
 ``POST /analyse``      multipart CSV upload -> ``Result`` as JSON.
 ``GET  /sample/{id}``  ``Result`` for a bundled synthetic demonstration diary.
+``POST /ask``          question + serialised Result -> answer (model if a key is set).
 ``GET  /cohort``       synthetic clinic table, one analysed row per patient.
 ``/``                  the static page in ``web/``, so one process serves both.
 
@@ -19,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 
 from contextlib import asynccontextmanager
 
+from api.ask import AskRequest, AskResponse, answer as ask_answer
 from api.cohort import CohortModel, get_cohort, warm_in_background
 from api.analysis import SAMPLE_IDS, SAMPLES_DIR, analyse_diary_file, sample_result
 from api.models import AnalysisModel
@@ -70,6 +72,12 @@ def get_cohort_table() -> CohortModel:
     Waits for the first build to finish, then answers from memory.
     """
     return get_cohort()
+
+
+@app.post("/ask", response_model=AskResponse)
+def post_ask(req: AskRequest) -> AskResponse:
+    """Answer a question about one serialised Result. The raw diary is never accepted."""
+    return ask_answer(req)
 
 
 # Mounted last so the API routes above win.

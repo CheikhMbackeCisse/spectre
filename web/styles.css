@@ -180,3 +180,12 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 .tag.prov,.tag.build,.tag.nosig{background:#F1F2F5;color:var(--sub)}
 .tag.rej{background:#FDECEA;color:#B42318}
 tbody tr:focus-visible{outline:2px solid var(--b600);outline-offset:-2px}
+/* ---------- ask answer ---------- */
+.answer{margin:-2px 0 14px}
+.answer .src-label{display:inline-block;font-size:12.5px;font-weight:600;border-radius:6px;padding:2px 8px;margin-bottom:6px}
+.answer .src-label.offline{background:#F1F2F5;color:var(--sub)}
+.answer .src-label.model{background:var(--b50);color:var(--b700)}
+.answer p{margin:0;font-size:15px;max-width:80ch}
+.answer .about{margin-top:8px;font-size:13.5px;color:var(--sub)}
+.answer .about b{color:var(--ink)}
+.answer.err p{color:#B42318}

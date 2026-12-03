@@ -338,6 +338,36 @@ $("dropZone").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.
   else if(q.get("patient")||q.get("view")==="clinic")render(null);
   else{render(null);const s=q.get("sample");loadSample(SAMPLE_LABEL[s]?s:"injected_26d")}}
 
+/* ---------- the Ask bar: question + serialised Result only, never the diary ---------- */
+/* t and y are the raw diary and phase is derived from it; none of them is ever sent. */
+const askPayload=r=>{const o={};["status","period_days","candidate_period_days","thresholds","eta_days","fap","snr","n_entries","span_days",
+  "n_cycles","in_window","method","referee","reason","diary_type","coverage","null_model","period_range_days"].forEach(k=>{if(r[k]!==undefined)o[k]=r[k]});return o};
+function setupAsk(section){
+  const input=section.querySelector("input"),send=section.querySelector(".send"),box=document.createElement("div");
+  box.className="card answer";box.hidden=true;box.setAttribute("role","status");box.setAttribute("aria-live","polite");section.after(box);
+  const put=(cls,label,text,about)=>{box.className="card answer "+cls;box.replaceChildren();box.hidden=false;
+    if(label){const l=document.createElement("span");l.className="src-label "+cls;l.textContent=label;box.appendChild(l)}
+    const p=document.createElement("p");p.textContent=text;box.appendChild(p);
+    if(about){const a=document.createElement("p");a.className="about";a.append("About this result: false-alarm probability ");
+      const b1=document.createElement("b");b1.textContent=about.fap;const b2=document.createElement("b");b2.textContent=about.n+" entries";
+      a.append(b1," · ",b2);box.appendChild(a)}};
+  async function ask(q){
+    q=(q||input.value).trim();
+    if(!q){input.focus();return}
+    if(!state.result){put("err",null,"Load a diary or open a patient first, then ask.");return}
+    input.value=q;state.asking=true;send.disabled=true;put("offline",null,"Thinking…");
+    try{
+      const a=await getJSON("ask",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({question:q,result:askPayload(state.result)})});
+      put(a.source,a.source==="model"?"Model answer":"Offline summary: built from the result fields, not written by a model",
+        a.answer,{fap:fmtFap(a.fap),n:a.n_entries})}
+    catch(e){put("err",null,e.message.includes("could not be reached")?"Ask needs the local API. Run it with uvicorn api.app:app (see TESTING.md).":e.message)}
+    finally{state.asking=false;send.disabled=false}
+  }
+  send.addEventListener("click",()=>ask());
+  input.addEventListener("keydown",e=>{if(e.key==="Enter")ask()});
+  section.querySelectorAll(".sugg button").forEach(b=>b.addEventListener("click",()=>ask(b.textContent)));
+}
+document.querySelectorAll("section.ask").forEach(setupAsk);
 /* ---------- clinic view: data-readiness triage, all rows synthetic ---------- */
 const STATUS_WORD={certified:["cert","certified"],provisional:["prov","provisional"],building:["build","needs data"],
   not_significant:["nosig","no cycle found"],rejected:["rej","✕ rejected"]};

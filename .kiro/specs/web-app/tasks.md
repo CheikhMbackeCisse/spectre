@@ -9,7 +9,7 @@
 - [x] 4. Build the four render states. Screenshot each.
 - [x] 5. Clinic view: `GET /cohort`, table rows, computed counters, row
       selection loading the patient view.
-- [ ] 6. `POST /ask` and the answer panel, with the result's FAP and entry count
+- [x] 6. `POST /ask` and the answer panel, with the result's FAP and entry count
       shown beside every answer.
 - [ ] 7. Responsive pass at 375px, 760px and 1440px. Fix overflow, check the
       bottom tab bar's safe-area padding.
