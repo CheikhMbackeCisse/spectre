@@ -83,3 +83,9 @@ def post_ask(req: AskRequest) -> AskResponse:
 # Mounted last so the API routes above win.
 if WEB_DIR.is_dir():
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)

@@ -47,6 +47,6 @@ The files in `web/data/` are the engine's own output. To regenerate them after a
 ### Route 2: local API (upload your own CSV)
 ```bash
 pip install -e ".[dev]"
-uvicorn api.app:app
+python -m api.app          # or, equivalently: uvicorn api.app:app
 ```
-Then open http://127.0.0.1:8000/. The API serves the page, runs the engine live, and accepts a CSV through the upload box (`POST /analyse`). When the API is running the page uses it. When it is not reachable the page falls back to `web/data/`.
+Run either command from the repository root. Then open http://127.0.0.1:8000/. The API serves the page, runs the engine live, and accepts a CSV through the upload box (`POST /analyse`). When the API is running the page uses it. When it is not reachable the page falls back to `web/data/`.
