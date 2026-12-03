@@ -28,3 +28,5 @@ include = ["engine*", "api*", "mcp_server*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m 'not slow'"
+markers = ["slow: injection-recovery validation (~10 min); run with pytest -m slow"]

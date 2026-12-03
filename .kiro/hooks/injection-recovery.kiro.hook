@@ -1,4 +1,4 @@
-﻿{
+{
   "enabled": true,
   "name": "Injection-recovery gate",
   "description": "After any change to the signal engine, re-run the synthetic injection-recovery suite. This is how astronomers validate a detection pipeline: hide known periods in fake data and check the pipeline finds them. If the recovery rate drops below the floor, the change is rejected.",
@@ -12,6 +12,6 @@
   },
   "then": {
     "type": "askAgent",
-    "prompt": "Run `pytest tests/test_injection_recovery.py -q`. This suite injects known periods (7, 13, 15, 21, 26.4, 31 days) into synthetic diaries at three noise levels and three gap patterns, then checks the engine recovers each period within 3% and that the false-positive rate on pure-noise diaries stays at or below 5%. If recovery falls below 90% or false positives exceed 5%, do not proceed: report which injected periods were missed, state the likely cause, and propose the smallest fix. Do not weaken the test thresholds to make the suite pass."
+    "prompt": "Run `pytest -m slow tests/test_injection_recovery.py -q`. This suite injects known periods (7, 13, 15, 21, 26.4, 31 days) into synthetic diaries at three noise levels and three gap patterns, then checks the engine recovers each period within 3% and that the false-positive rate on pure-noise diaries stays at or below 5%. If recovery falls below 90% or false positives exceed 5%, do not proceed: report which injected periods were missed, state the likely cause, and propose the smallest fix. Do not weaken the test thresholds to make the suite pass."
   }
 }

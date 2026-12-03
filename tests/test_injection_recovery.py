@@ -22,6 +22,8 @@ import pytest
 from data.synthetic.generator import make_diary
 from engine.pipeline import analyse
 
+pytestmark = pytest.mark.slow
+
 PERIODS = [7.0, 13.0, 15.0, 21.0, 26.4, 31.0]
 NOISES = [0.5, 1.5, 2.5]          # burst amplitude is 5.0
 GAP_PATTERNS = ["none", "one_long_gap", "weekday_biased"]
