@@ -176,26 +176,67 @@ def _build_null(
         return _null_rayleigh_vectorised(t, n, chunk_size, rng)
 
 
-def _ls_power_vectorised(t: np.ndarray, y: np.ndarray) -> np.ndarray:
-    """Compute the LS periodogram for a single series using the same formula
-    as _null_ls_vectorised, so observed and null powers are on the same scale.
+def _gls_design(t: np.ndarray) -> dict[str, np.ndarray]:
+    """Timestamp-only terms of the floating-mean Lomb-Scargle, over ``FREQ_GRID``.
 
-    Returns power values in the range [0, N/2].
+    With uniform weights 1/N and w = 2*pi*f for each trial frequency f (per day):
+    C = mean(cos wt), S = mean(sin wt), CC = mean(cos^2 wt) - C^2,
+    SS = mean(sin^2 wt) - S^2, CS = mean(cos wt sin wt) - C*S, D = CC*SS - CS^2.
+
+    None of these depends on the intensities, and the permutation null never
+    moves the timestamps, so they are computed once and reused for every
+    shuffle.  ``cos`` and ``sin`` are the (F, N) design matrices.
+    """
+    phase = 2.0 * np.pi * np.outer(FREQ_GRID, t)   # (F, N), radians
+    cos_mat = np.cos(phase)
+    sin_mat = np.sin(phase)
+    C = cos_mat.mean(axis=1)
+    S = sin_mat.mean(axis=1)
+    CC = (cos_mat ** 2).mean(axis=1) - C ** 2
+    SS = (sin_mat ** 2).mean(axis=1) - S ** 2
+    CS = (cos_mat * sin_mat).mean(axis=1) - C * S
+    D = CC * SS - CS ** 2
+    return dict(cos=cos_mat, sin=sin_mat, CC=CC, SS=SS, CS=CS, D=D)
+
+
+def _gls_power(design: dict[str, np.ndarray], y_rows: np.ndarray) -> np.ndarray:
+    """Floating-mean Lomb-Scargle power for each row of ``y_rows`` (B, N).
+
+    Y = mean(y), YY = mean(y^2) - Y^2, YC = mean(y cos wt) - Y*C,
+    YS = mean(y sin wt) - Y*S, and
+    p = (SS*YC^2 + CC*YS^2 - 2*CS*YC*YS) / (D * YY).
+    Centring each row first makes Y = 0, so YC and YS are plain matrix
+    products with the precomputed design.  This is the statistic astropy's
+    ``LombScargle(t, y)`` computes with its defaults (``fit_mean=True``,
+    ``center_data=True``, ``normalization='standard'``), so values lie in
+    [0, 1].  Frequencies where D is (numerically) zero, and rows with zero
+    variance, get power 0.
+
+    Returns an (F, B) array.
+    """
+    n = y_rows.shape[1]
+    yc = y_rows - y_rows.mean(axis=1, keepdims=True)
+    YY = np.mean(yc ** 2, axis=1)                    # (B,)
+    YC = design["cos"] @ yc.T / n                    # (F, B)
+    YS = design["sin"] @ yc.T / n                    # (F, B)
+    CC, SS, CS, D = (design[k][:, None] for k in ("CC", "SS", "CS", "D"))
+    num = SS * YC ** 2 + CC * YS ** 2 - 2.0 * CS * YC * YS
+    den = D * YY[None, :]
+    ok = (D > 1e-12) & (YY[None, :] > 0)
+    return np.where(ok, num / np.where(ok, den, 1.0), 0.0)
+
+
+def _ls_power_vectorised(t: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """Floating-mean Lomb-Scargle power of one series over ``FREQ_GRID``.
+
+    Same computation as the null draws in ``_null_ls_vectorised`` and the same
+    statistic as astropy's default ``LombScargle``, which ``search`` uses to
+    pick the candidate, so the FAP tests the peak the search certified
+    (``tests/test_ls_equivalence.py`` checks this).  Values in [0, 1].
     """
     if len(t) < 3:
         return np.zeros(len(FREQ_GRID))
-    freqs = FREQ_GRID
-    phase = 2.0 * np.pi * np.outer(freqs, t)   # (F, N)
-    cos_mat = np.cos(phase)
-    sin_mat = np.sin(phase)
-    yc = y - np.mean(y)
-    var = float(np.var(yc))
-    if var == 0:
-        return np.zeros(len(freqs))
-    N = len(t)
-    c = cos_mat @ yc   # (F,)
-    s = sin_mat @ yc   # (F,)
-    return (c ** 2 + s ** 2) / (N * var)
+    return _gls_power(_gls_design(t), np.asarray(y, dtype=float)[None, :])[:, 0]
 
 
 def _null_ls_vectorised(
@@ -205,55 +246,23 @@ def _null_ls_vectorised(
     chunk_size: int,
     rng: np.random.Generator,
 ) -> np.ndarray:
-    """Vectorised LS null for intensity_series.
+    """Null maxima for an intensity series: ``n`` shuffles of ``y`` against ``t``.
 
-    Uses the floating-mean Lomb-Scargle formula:
-        P(f) = [SS_c² / CC + SS_s² / SS] / (y - ȳ)²·n
-    where SS_c, SS_s are weighted sums, CC, SS are the normalisation terms,
-    all computed without the per-frequency normalisation astropy applies.
-
-    We use the simpler but equivalent form:
-        power ∝ |Σ y_i · exp(-2πi·f·t_i)|²
-    normalised by the sample variance.  This matches astropy's unnormalised
-    power and therefore gives the same peak location and relative height.
+    Each draw is the maximum over ``FREQ_GRID`` of the floating-mean
+    Lomb-Scargle power (``_gls_power``), the statistic of the observed peak.
+    The timestamp terms are computed once by ``_gls_design``; only the
+    intensity terms are recomputed, ``chunk_size`` shuffles per matrix product.
     """
-    if len(t) < 3:
+    if len(t) < 3 or float(np.var(y)) == 0:
         return np.zeros(n)
 
-    freqs = FREQ_GRID  # shape (F,)
-    # Design matrix: shape (F, N)  — complex exponentials
-    # phase[f, i] = 2π · f · t_i
-    phase = 2.0 * np.pi * np.outer(freqs, t)  # (F, N)
-    cos_mat = np.cos(phase)   # (F, N)
-    sin_mat = np.sin(phase)   # (F, N)
-
-    # Pre-centre y to remove DC; variance for normalisation
-    y_var = float(np.var(y))
-    if y_var == 0:
-        return np.zeros(n)
-
+    design = _gls_design(t)
     null_maxima = np.empty(n, dtype=float)
-
     for start in range(0, n, chunk_size):
         end = min(start + chunk_size, n)
-        batch = end - start
-
-        # Shuffle matrix: shape (batch, N)
-        y_batch = np.array([rng.permutation(y) for _ in range(batch)], dtype=float)
-        # Centre each row
-        y_batch -= y_batch.mean(axis=1, keepdims=True)
-        batch_var = np.var(y_batch, axis=1)  # (batch,)
-
-        # Power for each (freq, shuffle): (F, batch)
-        # Σ y_shuf_i · cos(phase_fi)  → cos_mat @ y_batch.T  shape (F, batch)
-        c = cos_mat @ y_batch.T   # (F, batch)
-        s = sin_mat @ y_batch.T   # (F, batch)
-        # LS power (unnormalised): (c² + s²) / N² * N / var  = (c²+s²) / (N·var)
-        N = len(t)
-        power = (c ** 2 + s ** 2) / (N * batch_var[np.newaxis, :] + 1e-30)
-        # max over frequencies for each shuffle
-        null_maxima[start:end] = power.max(axis=0)
-
+        y_batch = rng.permuted(np.tile(np.asarray(y, dtype=float), (end - start, 1)),
+                               axis=1)
+        null_maxima[start:end] = _gls_power(design, y_batch).max(axis=0)
     return null_maxima
 
 

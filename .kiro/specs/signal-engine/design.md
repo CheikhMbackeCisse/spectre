@@ -87,7 +87,11 @@ Each draw recomputes the maximum, over the whole trial grid, of whichever
 statistic is primary for `d.diary_type`: Lomb-Scargle power for an
 `intensity_series` (shuffle `d.y` against the untouched `d.t`), the Rayleigh
 statistic for `event_times` (shuffle the inter-event intervals, keeping the first
-event time and the count). BLS is never the permuted statistic. `fap = (#null >=
+event time and the count). The Lomb-Scargle power in the null is the
+floating-mean statistic astropy computes by default, so the FAP tests the peak
+the search picked; the timestamp-only terms (C, S, CC, SS, CS, D) are computed
+once per diary and reused for every shuffle. `tests/test_ls_equivalence.py`
+checks that both select the same peak. BLS is never the permuted statistic. `fap = (#null >=
 observed + 1) / (n + 1)`, never zero; the floor `1 / (n + 1)` is reported as
 "< 1 in 10,001". `snr = (peak - median(off_peak)) /
 MAD(off_peak)` where off-peak excludes the peak and its harmonics. Vectorise the
