@@ -4,8 +4,9 @@ The primary statistic is chosen at ingestion time from the diary type:
 - ``intensity_series`` → Lomb-Scargle power (astropy)
 - ``event_times``      → Rayleigh circular statistic
 
-Box Least Squares is always computed as a secondary, intensity-weighted view
-and is explicitly labelled as such.  The secondary never determines status and
+Box Least Squares is computed as a secondary, intensity-weighted view and is
+explicitly labelled as such.  It is skipped for an event-only diary whose every
+intensity is 1, where a box fit has nothing to fit.  The secondary never determines status and
 is never chosen by comparing results.
 
 No resampling, interpolation or binning anywhere.
@@ -24,8 +25,13 @@ from engine.ingest import Diary
 PERIOD_GRID: np.ndarray = np.geomspace(3.0, 80.0, 2400)
 FREQ_GRID: np.ndarray = 1.0 / PERIOD_GRID  # frequencies (day⁻¹), descending
 
-# BLS transit durations to probe (fractions of period)
-_BLS_DURATIONS = np.array([0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4])
+# BLS box durations to probe: a fixed grid in days, not fractions of the trial
+# period.  0.5 to 15 days covers a half-day attack up to an 8-day burst in a
+# 26-day cycle and beyond.  Each trial period only uses durations up to
+# BLS_MAX_DUTY of it.  A chosen convention for a secondary view that never
+# decides status, not a validated value.
+BLS_DURATIONS_DAYS: np.ndarray = np.geomspace(0.5, 15.0, 12)
+BLS_MAX_DUTY: float = 0.5
 
 
 @dataclass(frozen=True)
@@ -40,12 +46,13 @@ class SearchResult:
         Power at the primary peak.
     primary_powers : np.ndarray
         Full primary power curve over ``PERIOD_GRID``.
-    secondary_period_days : float
-        Period (days) of the highest peak in the BLS periodogram.
-    secondary_power : float
-        BLS power at that peak.
-    secondary_powers : np.ndarray
-        Full BLS power curve over ``PERIOD_GRID``.
+    secondary_period_days : float | None
+        Period (days) of the highest peak in the BLS periodogram.  `None`
+        when BLS was skipped (event-only diary, every intensity 1).
+    secondary_power : float | None
+        BLS power at that peak, or `None` when skipped.
+    secondary_powers : np.ndarray | None
+        Full BLS power curve over `PERIOD_GRID`, or `None` when skipped.
     rayleigh_period_days : float
         Period (days) of the highest Rayleigh statistic (event-only metric).
     rayleigh_powers : np.ndarray
@@ -58,14 +65,15 @@ class SearchResult:
         The trial period grid in days (copy of ``PERIOD_GRID``).
     methods_disagree : bool
         True when the primary and secondary peak periods differ by > 5 %.
+        Always False when BLS was skipped.
     """
 
     primary_period_days: float
     primary_power: float
     primary_powers: np.ndarray
-    secondary_period_days: float
-    secondary_power: float
-    secondary_powers: np.ndarray
+    secondary_period_days: float | None
+    secondary_power: float | None
+    secondary_powers: np.ndarray | None
     rayleigh_period_days: float
     rayleigh_powers: np.ndarray
     method: str
@@ -94,7 +102,9 @@ def search(d: Diary) -> SearchResult:
     # ── Primary: Lomb-Scargle (intensity) or Rayleigh (event) ─────────────────
     ls_powers = _lomb_scargle(t, y)
     rayleigh_powers = _rayleigh(t, periods)
-    bls_powers, bls_peak_period = _bls(t, y, periods)
+    # An event-only diary has intensity 1 everywhere: a box fit to a constant
+    # has nothing to fit, so BLS is skipped rather than reported as noise.
+    run_bls = not (d.diary_type == "event_times" and bool(np.all(y == 1.0)))
 
     if d.diary_type == "intensity_series":
         primary_powers = ls_powers
@@ -116,20 +126,29 @@ def search(d: Diary) -> SearchResult:
         method = (
             "Rayleigh circular statistic primary (event-only diary: event "
             "times are directional data, no measured values to fit); "
-            "BLS secondary (intensity-weighted, labelled secondary); "
-            "Lomb-Scargle shown for inspection only."
+            + ("BLS secondary (intensity-weighted, labelled secondary); "
+               if run_bls else
+               "BLS not run (every intensity is 1, so there is no box to fit); ")
+            + "Lomb-Scargle shown for inspection only."
         )
 
-    # Secondary: BLS always
-    bls_peak_idx = int(np.argmax(bls_powers))
-    secondary_period = float(periods[bls_peak_idx])
-    secondary_power = float(bls_powers[bls_peak_idx])
+    # Secondary: BLS, unless skipped above
+    if run_bls:
+        bls_powers, _ = _bls(t, y, periods)
+        bls_peak_idx = int(np.argmax(bls_powers))
+        secondary_period = float(periods[bls_peak_idx])
+        secondary_power = float(bls_powers[bls_peak_idx])
+    else:
+        bls_powers, secondary_period, secondary_power = None, None, None
 
     rayleigh_peak_idx = int(np.argmax(rayleigh_powers))
     rayleigh_period = float(periods[rayleigh_peak_idx])
 
     # Methods disagree when primary and secondary peaks differ > 5 %
-    disagree = abs(primary_period - secondary_period) / primary_period > 0.05
+    disagree = (
+        secondary_period is not None
+        and abs(primary_period - secondary_period) / primary_period > 0.05
+    )
 
     return SearchResult(
         primary_period_days=primary_period,
@@ -200,21 +219,27 @@ def _bls(
 ) -> tuple[np.ndarray, float]:
     """Return BLS power curve and peak period (days).
 
-    Uses ``astropy.timeseries.BoxLeastSquares``.  Duration grid is a fixed
-    set of fractional widths applied to each trial period.
+    Uses ``astropy.timeseries.BoxLeastSquares`` with the fixed duration grid
+    ``BLS_DURATIONS_DAYS`` (0.5 to 15 days).  The durations are absolute, in
+    days, not fractions of each trial period.  Each trial period is tested
+    with the grid durations up to half of it (a 3-day period sees 0.5 to
+    1.26 days, a period of 30 days or more the whole grid): a box covering
+    most of the cycle is a degenerate fit that otherwise dominates the short
+    periods.  astropy requires every duration in a call to be shorter than
+    every period, so periods sharing the same set of durations are searched
+    together.  The power at a period is the best over its durations.
     """
     if len(t) < 3:
         return np.zeros(len(periods)), float(periods[len(periods) // 2])
 
-    # BLS requires max(duration) < min(period).  The grid starts at 3 days so
-    # all durations must be strictly below 3 days.  We use fractional widths
-    # of the minimum period (10–40 % of 3 d = 0.3–1.2 d) to cover short and
-    # long burst widths.
-    min_period = float(periods.min())
-    durations = np.array([0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4]) * min_period
-
     bls = BoxLeastSquares(t, y)
-    result = bls.power(periods, durations)
-    powers = np.asarray(result.power, dtype=float)
+    powers = np.zeros(len(periods), dtype=float)
+    n_allowed = np.searchsorted(BLS_DURATIONS_DAYS, periods * BLS_MAX_DUTY, side="right")
+    for k in np.unique(n_allowed):
+        if k == 0:
+            continue  # no grid duration fits these periods
+        mask = n_allowed == k
+        result = bls.power(periods[mask], BLS_DURATIONS_DAYS[:k])
+        powers[mask] = np.asarray(result.power, dtype=float)
     peak_idx = int(np.argmax(powers))
     return powers, float(periods[peak_idx])

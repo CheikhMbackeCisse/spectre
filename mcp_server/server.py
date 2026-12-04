@@ -114,16 +114,19 @@ def periodogram(
             raise ValueError("no trial periods inside the requested range")
         p = sr.periods[mask]
         prim = sr.primary_powers[mask]
-        sec = sr.secondary_powers[mask]
+        # BLS is skipped for an event-only diary (every intensity is 1).
+        sec = None if sr.secondary_powers is None else sr.secondary_powers[mask]
         return {
             **_counters(d),
             "method": sr.method,
             "peak_period_days": round(float(p[np.argmax(prim)]), 4),
-            "secondary_peak_period_days": round(float(p[np.argmax(sec)]), 4),
+            "secondary_peak_period_days": (
+                None if sec is None else round(float(p[np.argmax(sec)]), 4)
+            ),
             "secondary_label": "secondary_intensity_weighted",
             "periods": _list(p, 4),
             "primary_power": _list(prim),
-            "secondary_power": _list(sec),
+            "secondary_power": None if sec is None else _list(sec),
         }
     except Exception as e:  # noqa: BLE001
         return {"error": str(e)}

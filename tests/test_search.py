@@ -79,6 +79,41 @@ def test_methods_disagree_flag():
     assert r.methods_disagree == computed
 
 
+def test_bls_duration_grid_spans_half_a_day_to_15_days():
+    from engine.search import BLS_DURATIONS_DAYS
+    assert BLS_DURATIONS_DAYS.min() == pytest.approx(0.5)
+    assert BLS_DURATIONS_DAYS.max() == pytest.approx(15.0)
+
+
+def test_bls_finds_a_long_burst():
+    """An 8-day burst in a 26-day cycle (burst_width 8/26) is within the BLS
+    duration grid, so the BLS peak lands on the cycle."""
+    df = make_diary(26.0, noise=0.5, gap_pattern="none", span_days=260, seed=8,
+                    burst_width=8 / 26)
+    r = search(_diary_from_csv(df))
+    assert abs(r.secondary_period_days - 26.0) / 26.0 < 0.03, r.secondary_period_days
+
+
+def test_bls_skipped_for_event_only_diary():
+    df = make_diary(26.4, noise=0.5, gap_pattern="none", span_days=240, seed=3)
+    d = _diary_from_csv(df.drop(columns=["intensity"]))
+    assert d.diary_type == "event_times" and np.all(d.y == 1.0)
+    r = search(d)
+    assert r.secondary_powers is None
+    assert r.secondary_period_days is None and r.secondary_power is None
+    assert r.methods_disagree is False
+    assert "BLS not run" in r.method
+
+
+def _diary_from_csv(df):
+    with tempfile.NamedTemporaryFile(
+        suffix=".csv", mode="w", delete=False, encoding="utf-8"
+    ) as f:
+        path = f.name
+        df.to_csv(f, index=False)
+    return load_csv(path)
+
+
 def test_period_grid_range():
     d = _diary_from_generator(26.4, noise=0.5, span_days=240, seed=5)
     r = search(d)

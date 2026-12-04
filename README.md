@@ -44,9 +44,9 @@ Spectre measures when things recur. It does not diagnose, explain why, or recomm
   5% in more than 2 of 12 jackknife and jitter runs) are not calibrated. It is
   labelled exploratory in the result and on the page.
 - **The Box Least Squares result is for inspection only.** It uses a fixed grid
-  of box durations, 0.3 to 1.2 days, whatever the trial period, so it can
-  misjudge long bursts. It is reported as a secondary view and never decides
-  the status.
+  of box durations, 0.5 to 15 days, each trial period using the durations up to
+  half its length. It is reported as a secondary view, never decides the
+  status, and is not run on event-only diaries, where every intensity is 1.
 - **All validation so far uses synthetic diaries.** The injection-recovery suite
   and the four demo diaries plant clean box-shaped bursts in generated data.
   That shows how the software behaves. It says nothing about clinical

@@ -81,7 +81,10 @@ Primary: `astropy.timeseries.LombScargle(d.t, d.y).power(1/periods)`.
 Event-phase statistic: for each trial period, the resultant vector length of the
 event phases plus a Rayleigh p-value.
 Secondary: `astropy.timeseries.BoxLeastSquares(d.t, d.y).power(periods, durations)`,
-labelled `secondary_intensity_weighted`.
+labelled `secondary_intensity_weighted`. Durations are a fixed grid of 12
+log-spaced values from 0.5 to 15 days, not fractions of the period; each trial
+period uses the durations up to half its length. BLS is skipped, and its fields
+are null, for an `event_times` diary whose every intensity is 1.
 Returns all three curves and their peak periods. No resampling anywhere.
 
 **significance.py** — `permutation_fap(d, n=10_000) -> (fap, snr, rank)`.
