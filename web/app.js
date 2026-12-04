@@ -63,18 +63,20 @@ function demoResult(){
 }
 
 /* ---------- render(result): the only entry point that draws the patient view ---------- */
-function render(r){
+function render(r,emptyMsg){
   state.result=r||null;
   const has=!!r,cert=isCertified(r);
   const old=$("noResult");if(old)old.remove();
   if(!has){const n=document.createElement("p");n.id="noResult";n.className="note";
-    n.textContent="No result loaded. Add ?demo=1 to the address to see demonstration data.";
-    $("patient").querySelector(".head").after(n)}
+    n.textContent=emptyMsg||"No result loaded. Add ?demo=1 to the address to see demonstration data.";
+    $("stateBox").before(n)}
   $("patient").dataset.status=r?r.status:"none";
   renderState(r);
   renderHeader(r,cert);renderTiles(r);renderReferee(r);
   setText("nullNote",r&&r.null_model?`Tested against ${r.null_model}, over trial periods from ${r.period_range_days[0]} to ${r.period_range_days[1]} days. The false-alarm probability is the chance of a peak this strong under that null, not the chance that a cycle is real.`:"");
   drawFold(r,cert);drawGauge(r,cert);drawPgram(r,cert);drawCal(r,cert);drawRaw(r);
+  /* Log entry and Ask Spectre redraw when the open result changes, including async sample loads */
+  document.dispatchEvent(new CustomEvent("spectre:diary"));
 }
 
 /* ---------- the four non-certified states ---------- */
@@ -155,8 +157,10 @@ const REF_TITLE={permutation:"Permutation test",weekday:"Weekly logging artifact
 /* science.md: no best-guess period outside a certified or provisional result. In these two
    states the referee messages cite the candidate period, so they are not shown. */
 const HIDE_REFEREE=new Set(["not_significant","building"]);
-function renderReferee(r){
-  const ul=$("refList");ul.replaceChildren();
+/* fills one checks list. compact (the Overview summary) keeps the one-line reason only for a failed check;
+   the same hiding rules apply to both lists */
+function fillReferee(ul,r,compact){
+  ul.replaceChildren();
   if(r&&HIDE_REFEREE.has(r.status)){
     const li=document.createElement("li"),p=document.createElement("p");
     p.textContent=r.status==="building"?"Referee checks run once there is enough diary to search.":"No cycle was found at this confidence, so there is nothing for the referee to test.";
@@ -165,9 +169,11 @@ function renderReferee(r){
     const li=document.createElement("li"),pill=document.createElement("span"),p=document.createElement("p"),em=document.createElement("em");
     const m=c.verdict==="fail"?["fail","✕ failed"]:c.verdict==="note"?["note","! noted"]:["ok",c.name==="permutation"?"✓ passed":"✓ clear"];
     pill.className="pill "+m[0];pill.textContent=m[1];
-    p.append(REF_TITLE[c.name]||c.name);em.textContent=c.detail;p.appendChild(em);
+    p.append(REF_TITLE[c.name]||c.name);
+    if(!compact||c.verdict==="fail"){em.textContent=c.detail;p.appendChild(em)}
     li.append(pill,p);ul.appendChild(li)});
 }
+function renderReferee(r){fillReferee($("refList"),r,false);fillReferee($("refSummary"),r,true)}
 
 function drawFold(r,cert){
   const s=$("fold");s.replaceChildren();
@@ -301,10 +307,74 @@ function drawRaw(r){
   $("rawNote").textContent=`Unevenly spaced${gap?`, with a ${Math.round(gap.g)}-day gap`:""}. Fourier analysis cannot read a series with holes; this method comes from astronomy, where the sky is clouded over half the time.`;
 }
 
+/* ---------- the user's own diaries, kept in this browser ---------- */
+/* {id, name, entries:[{date:"YYYY-MM-DD", intensity, note}], result, dirty}. localStorage can be
+   missing, full or blocked (private mode, file://), so every access sits inside try/catch. */
+const STORE_KEY="spectre.diaries.v1";
+const diaries=[];
+let storageOk=true;
+function loadDiaries(){
+  try{const s=JSON.parse(localStorage.getItem(STORE_KEY)||"null");
+    if(s&&Array.isArray(s.diaries))s.diaries.forEach(d=>{if(d&&d.id&&Array.isArray(d.entries))diaries.push(d)})}
+  catch(e){storageOk=false}
+}
+function saveDiaries(){
+  try{localStorage.setItem(STORE_KEY,JSON.stringify({diaries}));storageOk=true;return true}catch(e){}
+  /* results carry the power curve and can fill the quota: keep the entries, drop the cached results */
+  try{localStorage.setItem(STORE_KEY,JSON.stringify({diaries:diaries.map(d=>({...d,result:null}))}));storageOk=true;return true}
+  catch(e){storageOk=false;return false}
+}
+const diaryById=id=>diaries.find(d=>d.id===id)||null;
+const activeUserDiary=()=>activeDiary&&activeDiary.kind==="diary"?diaryById(activeDiary.id):null;
+const SIDE_STATUS={provisional:"provisional",building:"building",not_significant:"no cycle found",rejected:"rejected"};
+function diaryStatus(d){
+  if(!d.result||d.dirty)return d.entries.length?"not analysed":"empty";
+  const r=d.result;
+  return isCertified(r)?r.period_days.toFixed(1)+" d cycle":(SIDE_STATUS[r.status]||r.status);
+}
+function renderDiaryList(){
+  const box=$("myDiaries");box.replaceChildren();
+  diaries.forEach(d=>{
+    const b=document.createElement("button"),em=document.createElement("em");b.type="button";
+    const n=d.entries.length;
+    b.append(d.name);em.textContent=`${n} ${n===1?"entry":"entries"} · ${diaryStatus(d)}`;b.appendChild(em);
+    if(activeDiary&&activeDiary.kind==="diary"&&activeDiary.id===d.id)b.setAttribute("aria-current","true");
+    b.addEventListener("click",()=>selectDiary(d.id));
+    box.appendChild(b)});
+}
+function selectDiary(id){
+  const d=diaryById(id);if(!d)return;
+  markActive({kind:"diary",id});
+  if(d.result&&!d.dirty){d.result.label=d.name;render(d.result)}
+  else render(null,d.entries.length
+    ?`${d.name} has entries that are not analysed yet. Open Log entry and choose Analyse.`
+    :`${d.name} has no entries yet. Open Log entry to add the first one.`);
+  setMsg(`${d.name}: your diary, kept in this browser.`);
+  document.dispatchEvent(new CustomEvent("spectre:diary"));
+}
+function newDiary(name){
+  name=(name||"").trim().slice(0,60);if(!name)return null;
+  const d={id:"d"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),name,entries:[],result:null,dirty:false};
+  diaries.push(d);saveDiaries();selectDiary(d.id);return d;
+}
+loadDiaries();
+$("newDiary").addEventListener("click",()=>{
+  const name=prompt("Name of the new diary","My diary");
+  if(newDiary(name))go("log")});
+
 /* ---------- loading a diary: bundled samples and upload ---------- */
 const SAMPLE_LABEL={injected_26d:"Strong 26-day cycle",building_early:"Too little data yet",no_cycle:"Noise only",false_weekly:"Weekly logging habit"};
 const setMsg=(text,err)=>{const m=$("srcMsg");m.textContent=text;m.classList.toggle("err",!!err)};
-const markSample=id=>document.querySelectorAll("#source [data-sample]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sample===id)));
+/* which diary is open: {kind:"sample"|"diary", id} or null (an upload or a cohort patient) */
+let activeDiary=null;
+function markActive(a){
+  activeDiary=a;
+  document.querySelectorAll("[data-sample]").forEach(b=>{const on=!!a&&a.kind==="sample"&&b.dataset.sample===a.id;
+    if(b.classList.contains("chip"))b.setAttribute("aria-pressed",String(on));
+    else if(on)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current")});
+  if(typeof renderDiaryList==="function")renderDiaryList();
+}
+const markSample=id=>markActive(id?{kind:"sample",id}:null);
 async function getJSON(url,opts){
   let res;
   try{res=await fetch(url,opts)}catch(e){throw new Error("The analysis service could not be reached.")}
@@ -345,7 +415,7 @@ async function uploadFile(file){
   try{render(await getJSON("analyse",{method:"POST",body:fd}));setMsg(file.name+": analysed.")}
   catch(e){setMsg(/could not be reached/.test(e.message)?"Uploading needs the local API (see TESTING.md). The bundled samples work without it.":e.message,true)}
 }
-document.querySelectorAll("#source [data-sample]").forEach(b=>b.addEventListener("click",()=>loadSample(b.dataset.sample)));
+document.querySelectorAll("[data-sample]").forEach(b=>b.addEventListener("click",()=>loadSample(b.dataset.sample)));
 $("fileIn").addEventListener("change",e=>{uploadFile(e.target.files[0]);e.target.value=""});
 {const z=$("source");
   ["dragenter","dragover"].forEach(n=>z.addEventListener(n,e=>{e.preventDefault();z.classList.add("drag")}));
@@ -377,6 +447,8 @@ function setupAsk(section){
   async function ask(q){
     q=(q||input.value).trim();
     if(!q){input.focus();return}
+    /* the top bar's Ask opens the question in Ask Spectre when that screen is loaded */
+    if(section.id==="topAsk"&&typeof chatAsk==="function"){input.value="";go("chat");chatAsk(q);return}
     if(!state.result){put("err",null,"Load a diary or open a patient first, then ask.");return}
     input.value=q;state.asking=true;send.disabled=true;put("offline",null,"Thinking…");
     try{
@@ -439,6 +511,7 @@ function openPatient(row){
   state.selected=row.id;
   document.querySelectorAll("#cohort tr").forEach(x=>{if(x.dataset.id===row.id)x.setAttribute("aria-current","true");else x.removeAttribute("aria-current")});
   markSample(null);go("overview");render(row.result);
+  document.dispatchEvent(new CustomEvent("spectre:diary"));
   setMsg(`${row.id} ${row.condition}: synthetic demonstration patient.`);
 }
 let cohortLoading=null;
@@ -450,34 +523,38 @@ function ensureCohort(){
     .catch(e=>{setText("cohortNote",e.message);cohortLoading=null;throw e});
   return cohortLoading;
 }
-/* ---------- tabs and view switch: #overview, #signal, #calendar, #clinic ---------- */
-const TAB_TITLE={overview:"Overview",signal:"Signal",calendar:"Calendar"};
-const isTab=t=>t==="clinic"||!!TAB_TITLE[t];
-let patientTab="overview";
-const vP=document.getElementById("vPatient"),vC=document.getElementById("vClinic");
-const markNav=t=>document.querySelectorAll("#mainnav button,#mobilenav button").forEach(b=>{
+/* ---------- routing: #overview #log #chat #signal #calendar #clinic ---------- */
+const TAB_TITLE={overview:"Overview",log:"Log entry",chat:"Ask Spectre",signal:"Signal",calendar:"Calendar",clinic:"Clinic"};
+const PATIENT_TABS=new Set(["overview","signal","calendar"]);
+const isTab=t=>Object.prototype.hasOwnProperty.call(TAB_TITLE,t);
+let currentTab="overview";
+const markNav=t=>document.querySelectorAll("#mainnav button").forEach(b=>{
   if(b.dataset.tab===t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
-const setView=p=>{
-  document.getElementById("patient").hidden=!p;
-  document.getElementById("clinic").hidden=p;
-  vP.setAttribute("aria-pressed",p);vC.setAttribute("aria-pressed",!p);
-  markNav(p?patientTab:"clinic");
-  scrollTo(0,0)};
 function showTab(t){
-  if(t==="clinic"){setView(false);ensureCohort().catch(()=>{});return}
-  patientTab=t;
-  document.querySelectorAll("#patient [data-tab]").forEach(s=>{s.hidden=s.dataset.tab!==t});
+  currentTab=t;
+  $("patient").hidden=!PATIENT_TABS.has(t);
+  document.querySelectorAll("#patient > [data-tab]").forEach(s=>{s.hidden=s.dataset.tab!==t});
+  document.querySelectorAll("main > [data-tab]").forEach(s=>{s.hidden=s.dataset.tab!==t});
   setText("pageTitle",TAB_TITLE[t]);
-  setView(true)}
-/* every navigation goes through the hash, so each tab is linkable */
+  document.title=TAB_TITLE[t]+" · Spectre";
+  document.body.dataset.tab=t;
+  markNav(t);
+  /* the sidebar's contextual block: diaries everywhere, threads on Ask Spectre */
+  $("pickDiaries").hidden=t==="chat";
+  $("pickThreads").hidden=t!=="chat";
+  if(t==="clinic")ensureCohort().catch(()=>{});
+  document.dispatchEvent(new CustomEvent("spectre:tab",{detail:t}));
+  scrollTo(0,0)}
+/* every navigation goes through the hash, so each screen is linkable */
 function go(t){if(location.hash==="#"+t)showTab(t);else location.hash=t}
-addEventListener("hashchange",()=>{const t=location.hash.slice(1);if(isTab(t))showTab(t)});
-vP.onclick=()=>go(patientTab);vC.onclick=()=>go("clinic");
-document.querySelectorAll("#mainnav button,#mobilenav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.tab)));
+/* an empty hash (Back to the bare address) means overview; other hashes such as #main are ignored */
+addEventListener("hashchange",()=>{const t=location.hash.slice(1)||"overview";if(isTab(t))showTab(t)});
+document.querySelectorAll("#mainnav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.tab)));
 {const t=location.hash.slice(1);showTab(isTab(t)?t:"overview")}
+renderDiaryList();
 
 /* ?view=clinic opens the clinic table; ?patient=ID opens that cohort patient */
 {const q=new URLSearchParams(location.search),pid=q.get("patient");
   if(pid||q.get("view")==="clinic"){
-    if(!pid)setView(false);
+    if(!pid)go("clinic");
     ensureCohort().then(c=>{const row=pid&&c.rows.find(r=>r.id===pid);if(row)openPatient(row)}).catch(()=>{})}}

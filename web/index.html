@@ -9,83 +9,87 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
-<body data-palette="#2563EB,#F58B00">
+<body data-palette="#2563EB,#F58B00" data-tab="overview">
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="top">
-  <div class="top-in">
-    <span class="brand">
-      <svg class="logo" viewBox="0 0 28 28" aria-hidden="true">
-        <rect width="28" height="28" rx="8" fill="#000"/>
-        <rect x="6"  y="11" width="2" height="6"  rx="1" fill="#60A5FA"/>
-        <rect x="10" y="9"  width="2" height="10" rx="1" fill="#2563EB"/>
-        <rect x="14" y="5"  width="2" height="18" rx="1" fill="#F58B00"/>
-        <rect x="18" y="10" width="2" height="8"  rx="1" fill="#2563EB"/>
-        <rect x="22" y="12" width="2" height="4"  rx="1" fill="#60A5FA"/>
-      </svg>
-      Spectre
-    </span>
-    <nav id="mainnav" aria-label="Sections">
-      <button data-tab="overview" aria-current="page">Overview</button>
-      <button data-tab="signal">Signal</button>
-      <button data-tab="calendar">Calendar</button>
-      <button data-tab="clinic">Clinic</button>
-    </nav>
-    <div class="seg" role="group" aria-label="Choose view">
-      <button id="vPatient" aria-pressed="true">Patient</button>
-      <button id="vClinic" aria-pressed="false">Clinic</button>
-    </div>
-    <span class="av">AD</span>
+<div class="app">
+
+<aside class="side">
+  <span class="brand">
+    <svg class="logo" viewBox="0 0 28 28" aria-hidden="true">
+      <rect width="28" height="28" rx="8" fill="#000"/>
+      <rect x="6"  y="11" width="2" height="6"  rx="1" fill="#60A5FA"/>
+      <rect x="10" y="9"  width="2" height="10" rx="1" fill="#2563EB"/>
+      <rect x="14" y="5"  width="2" height="18" rx="1" fill="#F58B00"/>
+      <rect x="18" y="10" width="2" height="8"  rx="1" fill="#2563EB"/>
+      <rect x="22" y="12" width="2" height="4"  rx="1" fill="#60A5FA"/>
+    </svg>
+    Spectre
+  </span>
+
+  <nav id="mainnav" aria-label="Sections">
+    <button type="button" data-tab="overview" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 8h6V4h-6z"/></svg>Overview</button>
+    <button type="button" data-tab="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Log entry</button>
+    <button type="button" data-tab="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/></svg>Ask Spectre</button>
+    <button type="button" data-tab="signal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l4-9 4 13 4-17 3 13h3"/></svg>Signal</button>
+    <button type="button" data-tab="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
+    <button type="button" data-tab="clinic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Clinic</button>
+  </nav>
+
+  <span class="spacer"></span>
+
+  <div class="pickbox" id="pickDiaries" role="group" aria-label="Diaries">
+    <p>My diaries</p>
+    <div id="myDiaries"></div>
+    <button type="button" class="newth" id="newDiary">+ New diary</button>
+    <p class="pl">Examples</p>
+    <button type="button" data-sample="injected_26d">Strong 26-day cycle</button>
+    <button type="button" data-sample="false_weekly">Weekly logging habit</button>
+    <button type="button" data-sample="no_cycle">Noise only</button>
+    <button type="button" data-sample="building_early">Too little data yet</button>
+    <p class="sidenote">The four examples are synthetic demonstration data, not records of any person.</p>
   </div>
-</header>
 
-<!-- ======================= PATIENT ======================= -->
-<main id="main" tabindex="-1">
-<div class="wrap" id="patient">
+  <div class="pickbox" id="pickThreads" role="group" aria-label="Threads" hidden>
+    <p>Threads</p>
+    <div id="threadList"></div>
+    <button type="button" class="newth" id="newThread">+ New thread</button>
+  </div>
+</aside>
 
-  <div class="head">
-    <h1 id="pageTitle">Overview</h1>
-    <button class="chip" id="chipLabel"><span class="dot"></span>Migraine <b>MIG-04</b></button>
-    <div class="push">
+<div class="col">
+  <header class="topbar">
+    <div class="titlerow">
+      <h1 id="pageTitle">Overview</h1>
+      <button class="chip" id="chipLabel"><span class="dot"></span>Migraine <b>MIG-04</b></button>
       <button class="chip" id="chipSpan">Last <b>241 days</b></button>
-      <button class="chip">Export for clinician</button>
+      <span class="av">AD</span>
     </div>
-  </div>
+    <section class="ask" id="topAsk">
+      <div class="row">
+        <svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.4L19 10.3l-5.1 1.9L12 17.6l-1.9-5.4L5 10.3l5.1-1.9z" fill="#2563EB"/><circle cx="19" cy="18" r="2" fill="#F58B00"/></svg>
+        <input placeholder="Ask about this result" aria-label="Ask Spectre about this result" maxlength="500">
+        <button class="send" type="button">Ask</button>
+      </div>
+      <div class="sugg">
+        <button>Why is this not a coincidence?</button>
+        <button>What would confirm or rule this out?</button>
+        <button>How sure is this result?</button>
+        <button>What should I tell my clinician?</button>
+      </div>
+    </section>
+  </header>
+
+<main id="main" tabindex="-1">
+
+<!-- ======================= PATIENT: overview, signal, calendar ======================= -->
+<div id="patient">
 
   <!-- ===== tab: overview ===== -->
-  <div data-tab="overview">
-  <section class="ask">
-    <div class="row">
-      <svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.4L19 10.3l-5.1 1.9L12 17.6l-1.9-5.4L5 10.3l5.1-1.9z" fill="#2563EB"/><circle cx="19" cy="18" r="2" fill="#F58B00"/></svg>
-      <input placeholder="Ask about this result" aria-label="Ask Spectre about this result">
-      <button class="send" type="button">Ask</button>
-    </div>
-    <div class="sugg">
-      <button>Why is this not a coincidence?</button>
-      <button>What would confirm or rule this out?</button>
-      <button>How sure is this result?</button>
-      <button>What should I tell my clinician?</button>
-    </div>
-  </section>
-
-  <section class="card src" id="source" aria-label="Choose a diary">
-    <div class="srcrow">
-      <span class="lab">Diary</span>
-      <div class="srcbtns" role="group" aria-label="Bundled sample diaries">
-        <button type="button" class="chip" data-sample="injected_26d" aria-pressed="false">Strong 26-day cycle</button>
-        <button type="button" class="chip" data-sample="building_early" aria-pressed="false">Too little data yet</button>
-        <button type="button" class="chip" data-sample="no_cycle" aria-pressed="false">Noise only</button>
-        <button type="button" class="chip" data-sample="false_weekly" aria-pressed="false">Weekly logging habit</button>
-      </div>
-      <label class="chip upload" id="dropZone" role="button">Upload a CSV or drop it here
-        <input type="file" id="fileIn" accept=".csv,text/csv" hidden>
-      </label>
-    </div>
-    <p class="note" id="srcMsg" role="status" aria-live="polite">Bundled diaries are synthetic demonstration data, not records of any person.</p>
-  </section>
+  <section data-tab="overview" aria-labelledby="pageTitle">
   <section class="card state" id="stateBox" hidden aria-live="polite"></section>
-  <div class="only-cert">
-    <section class="card">
+  <div class="grid g-hero" id="hero">
+    <section class="card only-cert">
       <div class="chead">
         <div><h2>Folded on the recovered period</h2>
         <p class="note" id="foldNote">Every entry replotted by where it falls in the 26.4-day cycle.</p></div>
@@ -104,6 +108,10 @@
         <span><i class="sw" style="background:#FFF4E3;border:1px solid #F58B00"></i>Attack window</span>
       </div>
     </section>
+    <section class="card">
+      <div class="chead"><div><h2>Referee</h2><p class="note">An agent whose only job is to kill the result. <a href="#signal">Full detail on Signal</a>.</p></div></div>
+      <ul class="checks" id="refSummary"></ul>
+    </section>
   </div>
 
   <div class="grid g-4 mt" id="tiles">
@@ -112,10 +120,26 @@
     <div class="card tile"><div class="lab">Cycles observed</div><div class="val n" id="tCyc">9.1</div><div class="foot" id="tCycF">more cycles, firmer result</div></div>
     <div class="card tile"><div class="lab">Referee checks</div><div class="val n" id="tRef">3 / 4</div><div class="foot" id="tRefF">one note, no failures</div></div>
   </div>
-  </div>
+
+  <section class="card src mt" id="source" aria-label="Choose a diary">
+    <div class="srcrow">
+      <span class="lab">Diary</span>
+      <div class="srcbtns" role="group" aria-label="Bundled sample diaries">
+        <button type="button" class="chip" data-sample="injected_26d" aria-pressed="false">Strong 26-day cycle</button>
+        <button type="button" class="chip" data-sample="building_early" aria-pressed="false">Too little data yet</button>
+        <button type="button" class="chip" data-sample="no_cycle" aria-pressed="false">Noise only</button>
+        <button type="button" class="chip" data-sample="false_weekly" aria-pressed="false">Weekly logging habit</button>
+      </div>
+      <label class="chip upload" id="dropZone" role="button">Upload a CSV or drop it here
+        <input type="file" id="fileIn" accept=".csv,text/csv" hidden>
+      </label>
+    </div>
+    <p class="note" id="srcMsg" role="status" aria-live="polite">Bundled diaries are synthetic demonstration data, not records of any person.</p>
+  </section>
+  </section>
 
   <!-- ===== tab: signal ===== -->
-  <div data-tab="signal" hidden>
+  <section data-tab="signal" aria-labelledby="pageTitle" hidden>
   <p class="note" id="nullNote"></p>
   <section class="card mt" id="pgCard">
     <div class="chead"><div><h2>Period search</h2><p class="note">Every period from 3 to 80 days, tested in turn.</p></div><button class="more" aria-label="Card options">⋯</button></div>
@@ -149,10 +173,10 @@
       <div><h3 class="mh">4 · Try to break it</h3><p class="mp">A referee agent attacks the result: it shuffles the diary ten thousand times, looks for a weekday logging habit, checks that gaps did not manufacture the peak, and flags harmonics. A result is only shown once it survives.</p></div>
     </div>
   </section>
-  </div>
+  </section>
 
   <!-- ===== tab: calendar ===== -->
-  <div data-tab="calendar" hidden>
+  <section data-tab="calendar" aria-labelledby="pageTitle" hidden>
   <div class="grid g-half" id="calRow">
     <section class="card">
       <div class="chead"><div><h2>Where you are now</h2><p class="note" id="gaugeNote">Day 19 of the current cycle.</p></div></div>
@@ -169,16 +193,80 @@
       <div class="legend"><span>Lighter</span><span><i class="sw" style="background:#DBEAFE"></i><i class="sw" style="background:#60A5FA"></i><i class="sw" style="background:#1D4ED8"></i></span><span>closer to the window</span></div>
     </section>
   </div>
-  </div>
+  </section>
 
   <p class="note" style="max-width:84ch;margin-top:18px">Spectre measures when things recur. It does not diagnose, it does not explain why, and a recovered period is not a cause. Projection beyond the observed span is an open question in the research — treat the window as a hypothesis to test, not a forecast.</p>
 </div>
 
+<!-- ======================= LOG ENTRY ======================= -->
+<section data-tab="log" aria-labelledby="pageTitle" hidden>
+  <div class="grid g-log">
+    <section class="card logform" aria-labelledby="logFormTitle">
+      <div class="chead"><div><h2 id="logFormTitle">Add an entry</h2><p class="note">One line per day you felt something. Skipped days are fine; the method is built for gaps.</p></div></div>
+      <form id="logForm" novalidate>
+        <div class="field"><label for="logDate">Date</label><input type="date" id="logDate" required></div>
+        <div class="field"><label for="logInt">Intensity, 0 to 10</label>
+          <div class="range"><input type="range" id="logInt" min="0" max="10" step="1" value="5"><output id="logIntOut" for="logInt">5</output></div>
+        </div>
+        <div class="field"><label for="logNote">Note (optional)</label><textarea id="logNote" maxlength="500" placeholder="Anything you want to remember about this day"></textarea></div>
+        <button type="submit" class="primary" id="logSubmit">Add entry</button>
+        <button type="button" class="ghost wide" id="logCancel" hidden>Cancel edit</button>
+      </form>
+      <p class="note" id="logMsg" role="status" aria-live="polite"></p>
+      <p class="hint">Entries are kept in this browser only. Use Export CSV to keep your own copy. Analyse sends the diary to the Spectre API that serves this page, and nowhere else.</p>
+    </section>
+
+    <section class="card" aria-labelledby="logDiaryTitle">
+      <div class="chead">
+        <div style="flex:1"><h2 id="logDiaryTitle">Your diary</h2><p class="note" id="logSummary">No entries yet.</p></div>
+        <button type="button" class="ghost" id="logExport">Export CSV</button>
+        <button type="button" class="ghost" id="logAnalyse">Analyse</button>
+      </div>
+      <table class="logtable">
+        <caption class="sr">The 8 most recent entries of this diary, newest first.</caption>
+        <thead><tr><th scope="col">Date</th><th scope="col">Intensity</th><th scope="col" style="width:38%"><span class="sr">Intensity bar</span></th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+        <tbody id="logRows"></tbody>
+      </table>
+      <p class="hint">Showing the 8 most recent. The full diary is used for the analysis.</p>
+    </section>
+  </div>
+</section>
+
+<!-- ======================= ASK SPECTRE ======================= -->
+<section data-tab="chat" aria-labelledby="pageTitle" hidden>
+  <div class="chat">
+    <section class="card thread" aria-label="Conversation">
+      <div class="msgs" id="chatMsgs" role="log" aria-live="polite" aria-label="Messages"></div>
+      <div class="composer">
+        <div class="chips" id="chatChips" role="group" aria-label="Suggested questions">
+          <button type="button">Why is this not a coincidence?</button>
+          <button type="button">What would confirm or rule this out?</button>
+          <button type="button">What should I tell my clinician?</button>
+        </div>
+        <form class="cbox" id="chatForm">
+          <input id="chatIn" placeholder="Ask about this result" aria-label="Ask about this result" maxlength="500">
+          <button class="send" type="submit">Send</button>
+        </form>
+        <p class="offnote" id="chatOffline">Offline mode: answers are built from the result object, not from a language model. The figures come from the engine. Add an API key for free-form questions.</p>
+      </div>
+    </section>
+
+    <aside class="card evidence" aria-label="Evidence for the last answer">
+      <div class="evtabs" role="tablist" aria-label="Evidence">
+        <button type="button" role="tab" id="evTab-fold" data-ev="fold" aria-selected="true" aria-controls="evBody">Folded</button>
+        <button type="button" role="tab" id="evTab-referee" data-ev="referee" aria-selected="false" aria-controls="evBody" tabindex="-1">Referee</button>
+        <button type="button" role="tab" id="evTab-diary" data-ev="diary" aria-selected="false" aria-controls="evBody" tabindex="-1">Diary</button>
+      </div>
+      <div class="evbody" id="evBody" role="tabpanel" tabindex="0" aria-labelledby="evTab-fold"></div>
+    </aside>
+  </div>
+</section>
+
 <!-- ======================= CLINIC ======================= -->
-<div class="wrap" id="clinic" hidden>
+<div id="clinic" data-tab="clinic" hidden>
 
   <div class="head">
-    <h1>Cohort</h1>
+    <h2 class="pagehead">Cohort</h2>
     <span class="chip synth"><span class="dot"></span><b>Synthetic demonstration data</b></span>
     <div class="push">
       <span class="chip">Sorted by <b>false-alarm probability, lowest first</b></span>
@@ -239,15 +327,13 @@
 </div>
 
 </main>
-<nav class="tabbar" id="mobilenav" aria-label="Sections">
-  <button data-tab="overview" aria-current="page"><u></u>Overview</button>
-  <button data-tab="signal"><u></u>Signal</button>
-  <button data-tab="calendar"><u></u>Calendar</button>
-  <button data-tab="clinic"><u></u>Clinic</button>
-</nav>
+</div>
+</div>
 
 <div id="tip" role="status"></div>
 
 <script src="app.js"></script>
+<script src="log.js"></script>
+<script src="chat.js"></script>
 </body>
 </html>
