@@ -345,6 +345,14 @@ def _check_harmonics(search_result: SearchResult) -> RefereeCheck:
 
 # ── check 5: stability (exploratory) ─────────────────────────────────────────
 
+def _jitter(d: Diary, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+    """Shift each timestamp by up to +/-1 day and re-sort, keeping each
+    intensity with its own entry (the same sort index is applied to y)."""
+    t_jit = d.t + rng.uniform(-1.0, 1.0, size=d.n_entries)
+    order = np.argsort(t_jit, kind="stable")
+    return t_jit[order], d.y[order]
+
+
 def _check_stability(d: Diary, candidate_period: float) -> RefereeCheck:
     """Jackknife + jitter stability.  Thresholds are uncalibrated — exploratory.
 
@@ -374,9 +382,7 @@ def _check_stability(d: Diary, candidate_period: float) -> RefereeCheck:
             y_sub = d.y[idx]
         else:
             # Jitter timestamps by up to ±1 day
-            jitter = rng.uniform(-1.0, 1.0, size=d.n_entries)
-            t_sub = np.sort(d.t + jitter)
-            y_sub = d.y
+            t_sub, y_sub = _jitter(d, rng)
 
         from engine.ingest import Diary as _Diary
         sub = _Diary(

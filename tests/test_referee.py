@@ -176,3 +176,22 @@ def test_review_returns_all_five_checks():
     assert {c.name for c in checks} == {
         "permutation", "weekday", "window_function", "harmonics", "stability"
     }
+
+
+# ── 5. stability: jitter keeps each intensity with its own entry ─────────────
+
+def test_jitter_keeps_intensities_paired_with_their_dates():
+    """Entries 0.1 day apart get reordered by a +/-1 day jitter; every
+    intensity must still travel with its own entry."""
+    from engine.referee import _jitter
+    t = np.arange(200, dtype=float) * 0.1          # close entries: jitter reorders
+    y = np.arange(200, dtype=float)                # y identifies the entry
+    d = Diary(t=t, y=y, n_entries=200, span_days=float(t[-1]), coverage=1.0,
+              diary_type="intensity_series", rejected=[])
+    rng = np.random.default_rng(0)
+    shift = np.random.default_rng(0).uniform(-1.0, 1.0, size=200)
+    assert np.any(np.diff(t + shift) < 0), "test needs a jitter that reorders"
+    t_jit, y_jit = _jitter(d, rng)
+    assert np.all(np.diff(t_jit) >= 0)
+    idx = y_jit.astype(int)                        # original entry of each row
+    np.testing.assert_allclose(t_jit, t[idx] + shift[idx])
