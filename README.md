@@ -26,6 +26,32 @@ Diary-based cycle detection is established; the Seer app already forecasts seizu
 
 Spectre measures when things recur. It does not diagnose, explain why, or recommend treatment.
 
+## Known limitations
+
+- **Event-only diaries cannot tell "nothing happened" from "nothing was logged".**
+  A diary of dated events has no rows for the other days, so a day with no
+  symptom and a day nobody logged look the same. The weekday check tests
+  whether entries cluster on particular weekdays. In an event-only diary a
+  genuine weekly rhythm produces exactly that clustering, so the check may
+  reject a real cycle near 3.5, 7, 14 or 28 days as a logging habit.
+- **The SNR is an internal score, not a conventional signal-to-noise ratio.**
+  It is the peak power divided by the median absolute deviation of the
+  periodogram away from the peak and its harmonics. On a clean diary the
+  off-peak spread is close to zero and the score becomes very large (375 on
+  the strongest demo diary). Use it to compare diaries analysed by Spectre,
+  not as a physical quantity.
+- **The stability check is exploratory.** Its thresholds (a period shift above
+  5% in more than 2 of 12 jackknife and jitter runs) are not calibrated. It is
+  labelled exploratory in the result and on the page.
+- **The Box Least Squares result is for inspection only.** It uses a fixed grid
+  of box durations, 0.3 to 1.2 days, whatever the trial period, so it can
+  misjudge long bursts. It is reported as a secondary view and never decides
+  the status.
+- **All validation so far uses synthetic diaries.** The injection-recovery suite
+  and the four demo diaries plant clean box-shaped bursts in generated data.
+  That shows how the software behaves. It says nothing about clinical
+  performance on real diaries.
+
 ## Built with Kiro
 
 Spectre was built with Kiro, spec-first. The configuration is in `.kiro/` and
