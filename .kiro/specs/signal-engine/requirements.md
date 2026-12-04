@@ -125,9 +125,12 @@ that I can judge the result with my own eyes.
 ### Acceptance criteria
 1. WHEN a period is certified THEN the system SHALL return each entry's phase
    in `[0, 1)` at that period.
-2. WHEN folding runs THEN the system SHALL return the window bounds as the
-   contiguous phase interval containing the highest binned mean intensity, and
-   the count of entries falling inside it.
+2. WHEN folding runs THEN the system SHALL bin the phases into 20 bins, take
+   baseline = median and peak = maximum of the per-bin profile (mean intensity,
+   or event count for `event_times`), and return as the window the longest
+   contiguous circular run of bins at or above baseline + 0.5 × (peak −
+   baseline), with the count of entries falling inside it. IF the profile is
+   flat THEN the window SHALL be null.
 
 ## Requirement 7 — The referee
 

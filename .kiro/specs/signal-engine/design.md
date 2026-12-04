@@ -94,8 +94,13 @@ shuffles in chunks; 10,000 shuffles is the heaviest operation in the project and
 must stay under about 20 seconds for a 40-entry diary.
 
 **fold.py** — `fold(d, period) -> (phase, window, in_window)`. Phase is
-`(t / period) % 1`. Bin into 20 phase bins, find the contiguous run of bins with
-the highest mean, return its bounds.
+`(t / period) % 1`. Bin into 20 phase bins. The profile is the mean intensity per
+bin (event count per bin for `event_times`, whose intensities are all 1). With
+baseline = median and peak = max of the profile, the window is the longest
+contiguous circular run at or above `baseline + 0.5 * (peak - baseline)`
+(half-maximum); `start > end` means it wraps through phase 0, and a flat profile
+gives no window. Maximising the mean over a run would always pick one bin, since
+a run's mean never exceeds its best bin.
 
 **referee.py** — `review(d, search_result, sig_result) -> list[RefereeCheck]`.
 Five checks from `steering/science.md`, in this order:

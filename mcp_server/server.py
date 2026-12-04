@@ -148,7 +148,11 @@ def fold(csv_path: str, period: float) -> dict:
             **_counters(d),
             "period_days": period,
             "phase": _list(r.phase),
-            "window": [round(float(r.window[0]), 4), round(float(r.window[1]), 4)],
+            # None when the folded profile is flat; start > end means it wraps.
+            "window": (
+                None if r.window is None
+                else [round(float(r.window[0]), 4), round(float(r.window[1]), 4)]
+            ),
             "in_window": int(r.in_window),
         }
     except Exception as e:  # noqa: BLE001
