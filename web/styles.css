@@ -36,6 +36,15 @@ button{font:inherit}
 .pickbox button[aria-current="true"]{border-color:var(--b600);background:var(--b50);color:var(--b700);font-weight:500}
 .pickbox .newth{color:var(--b700);font-weight:500;border-style:dashed}
 .sidenote{font-size:11.5px;color:var(--mute);margin:8px 8px 0;line-height:1.4}
+/* Overview copy of the diary list, for small screens only */
+.mdiaries{display:none;margin-bottom:12px}
+.mdiaries h2{margin-bottom:10px}
+.mdlist{display:flex;gap:8px;flex-wrap:wrap}
+.mdlist:empty{display:none}
+.mdlist .chip{flex-direction:column;align-items:flex-start;gap:0;border-radius:12px;white-space:normal;text-align:left}
+.mdlist .chip em{font-style:normal;font-size:12px;color:var(--mute)}
+.mdlist .chip[aria-current="true"]{border-color:var(--b600);background:var(--b50);color:var(--b700)}
+.mdiaries .newth{margin-top:10px;border-style:dashed;color:var(--b700)}
 
 .topbar{background:rgba(243,244,246,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--edge);padding:14px 26px 0;position:sticky;top:0;z-index:10}
 .titlerow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -253,6 +262,7 @@ tbody tr:focus-visible{outline:2px solid var(--b600);outline-offset:-2px}
   .side{position:static;height:auto;flex-direction:row;align-items:center;gap:10px;overflow-x:auto;overflow-y:visible;border-right:0;border-bottom:1px solid var(--edge);padding:10px 12px}
   .side .brand{padding:0 6px 0 0}
   .side .spacer,.pickbox,.sidenote{display:none}
+  .mdiaries{display:block}
   .side nav{flex-direction:row}
   .side nav button{padding:8px 10px;font-size:13.5px}
   .topbar{padding:12px 14px 0}

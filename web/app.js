@@ -332,15 +332,17 @@ function diaryStatus(d){
   const r=d.result;
   return isCertified(r)?r.period_days.toFixed(1)+" d cycle":(SIDE_STATUS[r.status]||r.status);
 }
+/* the same list in two places: the sidebar, and the Overview card shown under 760px */
 function renderDiaryList(){
-  const box=$("myDiaries");box.replaceChildren();
-  diaries.forEach(d=>{
-    const b=document.createElement("button"),em=document.createElement("em");b.type="button";
-    const n=d.entries.length;
-    b.append(d.name);em.textContent=`${n} ${n===1?"entry":"entries"} · ${diaryStatus(d)}`;b.appendChild(em);
-    if(activeDiary&&activeDiary.kind==="diary"&&activeDiary.id===d.id)b.setAttribute("aria-current","true");
-    b.addEventListener("click",()=>selectDiary(d.id));
-    box.appendChild(b)});
+  [["myDiaries",""],["myDiariesMobile","chip"]].forEach(([id,cls])=>{
+    const box=$(id);box.replaceChildren();
+    diaries.forEach(d=>{
+      const b=document.createElement("button"),em=document.createElement("em");b.type="button";if(cls)b.className=cls;
+      const n=d.entries.length;
+      b.append(d.name);em.textContent=`${n} ${n===1?"entry":"entries"} · ${diaryStatus(d)}`;b.appendChild(em);
+      if(activeDiary&&activeDiary.kind==="diary"&&activeDiary.id===d.id)b.setAttribute("aria-current","true");
+      b.addEventListener("click",()=>selectDiary(d.id));
+      box.appendChild(b)})});
 }
 function selectDiary(id){
   const d=diaryById(id);if(!d)return;
@@ -358,9 +360,9 @@ function newDiary(name){
   diaries.push(d);saveDiaries();selectDiary(d.id);return d;
 }
 loadDiaries();
-$("newDiary").addEventListener("click",()=>{
+["newDiary","newDiaryMobile"].forEach(id=>$(id).addEventListener("click",()=>{
   const name=prompt("Name of the new diary","My diary");
-  if(newDiary(name))go("log")});
+  if(newDiary(name))go("log")}));
 
 /* ---------- loading a diary: bundled samples and upload ---------- */
 const SAMPLE_LABEL={injected_26d:"Strong 26-day cycle",building_early:"Too little data yet",no_cycle:"Noise only",false_weekly:"Weekly logging habit"};

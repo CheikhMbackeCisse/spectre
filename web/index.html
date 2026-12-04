@@ -87,6 +87,12 @@
 
   <!-- ===== tab: overview ===== -->
   <section data-tab="overview" aria-labelledby="pageTitle">
+  <!-- under 760px the sidebar is a strip with no room for lists, so the user's diaries are listed here -->
+  <section class="card mdiaries" aria-labelledby="mDiariesTitle">
+    <h2 id="mDiariesTitle">My diaries</h2>
+    <div class="mdlist" id="myDiariesMobile"></div>
+    <button type="button" class="chip newth" id="newDiaryMobile">+ New diary</button>
+  </section>
   <section class="card state" id="stateBox" hidden aria-live="polite"></section>
   <div class="grid g-hero" id="hero">
     <section class="card only-cert">
@@ -99,7 +105,7 @@
         <span class="big n" id="bigPeriod">26.4<span>days</span></span>
         <div class="kv">False-alarm probability<b class="n" id="kvFap">0.04%</b></div>
         <div class="kv">Signal-to-noise<b class="n" id="kvSnr">7.1</b></div>
-        <div class="kv">Attacks in window<b class="n" id="kvIn">31 / 38</b></div>
+        <div class="kv">Entries in window<b class="n" id="kvIn">31 / 38</b></div>
       </div>
       <svg id="fold" viewBox="0 0 700 270" role="img" aria-label="Attack intensity against position in the 26.4-day cycle; entries cluster in one narrow window."></svg>
       <div class="legend">
