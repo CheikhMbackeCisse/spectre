@@ -162,6 +162,44 @@ def test_duplicate_dates_keep_first(tmp_path):
     assert "duplicate date" in d.rejected[0].lower()
 
 
+def test_event_diary_counts_events_on_the_same_date(tmp_path):
+    p = _write_csv(tmp_path, """
+        date
+        2024-01-01
+        2024-01-05
+        2024-01-05
+        2024-01-09
+    """)
+    d = load_csv(p)
+    assert d.diary_type == "event_times"
+    assert d.n_entries == 4
+    assert list(d.t) == [0.0, 4.0, 4.0, 8.0]
+    assert d.rejected == []
+
+
+# ── non-finite intensities ────────────────────────────────────────────────────
+
+def test_non_finite_intensities_are_rejected_with_a_reason(tmp_path):
+    p = _write_csv(tmp_path, """
+        date,intensity
+        2024-01-01,1.0
+        2024-01-02,nan
+        2024-01-03,inf
+        2024-01-04,-inf
+        2024-01-05,
+        2024-01-06,abc
+        2024-01-07,2.0
+    """)
+    d = load_csv(p)
+    assert d.n_entries == 2
+    assert np.all(np.isfinite(d.y))
+    assert list(d.y) == [1.0, 2.0]
+    assert len(d.rejected) == 5
+    text = " ".join(d.rejected).lower()
+    assert text.count("finite number") == 4      # nan, inf, -inf, empty
+    assert "non-numeric intensity 'abc'" in text
+
+
 # ── counter arithmetic ─────────────────────────────────────────────────────────
 
 def test_n_entries_matches_array_length(tmp_path):
@@ -198,6 +236,28 @@ def test_coverage_sparse_logging(tmp_path):
     d = load_csv(p)
     assert d.coverage < 1.0
     assert d.coverage > 0.0
+
+
+def test_coverage_counts_calendar_weeks_not_blocks_from_first_entry(tmp_path):
+    # Sun 7 Jan and Mon 15 Jan 2024 touch three Monday-to-Sunday weeks (1-7,
+    # 8-14, 15-21), the middle one empty: 2/3.  Seven-day blocks starting on
+    # the first entry would give 2/2.
+    p = _write_csv(tmp_path, """
+        date,intensity
+        2024-01-07,1.0
+        2024-01-15,1.0
+    """)
+    d = load_csv(p)
+    assert d.coverage == pytest.approx(2 / 3)
+
+
+def test_coverage_sunday_then_monday_is_two_full_weeks(tmp_path):
+    p = _write_csv(tmp_path, """
+        date,intensity
+        2024-01-07,1.0
+        2024-01-08,1.0
+    """)
+    assert load_csv(p).coverage == pytest.approx(1.0)
 
 
 def test_single_entry_span_is_zero(tmp_path):

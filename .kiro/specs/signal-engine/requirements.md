@@ -15,11 +15,14 @@ I do not have to re-enter months of records.
    intensities as floats.
 2. WHEN `intensity` is absent THEN the system SHALL treat every row as a
    unit-intensity event, so that a diary of attack dates alone is valid input.
-3. IF a date is unparseable or duplicated THEN the system SHALL drop the row and
-   record it in `Diary.rejected`, and SHALL NOT raise.
+3. IF a date is unparseable, an intensity is missing, non-numeric or
+   non-finite (NaN, inf), or an `intensity_series` date is duplicated THEN the
+   system SHALL drop the row and record the reason in `Diary.rejected`, and
+   SHALL NOT raise. In an `event_times` diary every row is an event, so several
+   events on one date SHALL all be kept and counted.
 4. WHEN the diary is loaded THEN the system SHALL compute `n_entries`,
-   `span_days`, and `coverage` (fraction of weeks in the span containing at
-   least one entry).
+   `span_days`, and `coverage` (fraction of Monday-to-Sunday calendar weeks in
+   the span containing at least one entry).
 
 ## Requirement 2 — Report progress toward a verdict, never a blank page
 

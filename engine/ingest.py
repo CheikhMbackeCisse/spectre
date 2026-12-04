@@ -40,7 +40,8 @@ class Diary:
         weekdays.  ``None`` for empty or hand-built diaries.
     rejected : list[str]
         Human-readable descriptions of rows that were dropped (unparseable
-        dates, duplicate dates, etc.).
+        dates, missing or non-finite intensities, duplicate dates in an
+        intensity series).
     """
 
     t: np.ndarray
@@ -64,9 +65,11 @@ def load_csv(path: str | Path) -> Diary:
         Numeric symptom severity.  When absent every row is treated as a
         unit-intensity event and ``diary_type`` is set to ``"event_times"``.
 
-    Errors in individual rows (unparseable date, duplicate date) are silently
-    dropped; the reason is recorded in ``Diary.rejected``.  The function never
-    raises for data-quality problems.
+    Rows with an unparseable date, a missing, non-numeric or non-finite (NaN,
+    inf) intensity, or (for an intensity series) a duplicate date are dropped;
+    the reason is recorded in ``Diary.rejected``.  In an ``event_times`` diary
+    each row is one event, so several events on the same date are all kept and
+    counted.  The function never raises for data-quality problems.
 
     Parameters
     ----------
@@ -110,14 +113,24 @@ def load_csv(path: str | Path) -> Diary:
     has_intensity = "intensity" in df.columns
     if has_intensity:
         df["_y"] = pd.to_numeric(df["intensity"], errors="coerce")
-        # Rows where intensity is present but not numeric → drop
-        bad_intensity = df["_y"].isna()
-        if bad_intensity.any():
-            for idx in df.index[bad_intensity]:
-                rejected.append(
-                    f"Row {idx}: non-numeric intensity '{df.loc[idx, 'intensity']}' — dropped."
-                )
-            df = df.loc[~bad_intensity].copy()
+        missing = df["intensity"].isna()          # empty cell, or NaN / NA text
+        not_numeric = df["_y"].isna() & ~missing
+        infinite = df["_y"].isin([np.inf, -np.inf])
+        for idx in df.index[missing]:
+            rejected.append(
+                f"Row {idx}: missing or NaN intensity — dropped. Each intensity "
+                "must be a finite number."
+            )
+        for idx in df.index[not_numeric]:
+            rejected.append(
+                f"Row {idx}: non-numeric intensity '{df.loc[idx, 'intensity']}' — dropped."
+            )
+        for idx in df.index[infinite]:
+            rejected.append(
+                f"Row {idx}: infinite intensity '{df.loc[idx, 'intensity']}' — "
+                "dropped. Each intensity must be a finite number."
+            )
+        df = df.loc[np.isfinite(df["_y"].to_numpy(dtype=float))].copy()
         diary_type = "intensity_series"
     else:
         df["_y"] = 1.0
@@ -126,8 +139,14 @@ def load_csv(path: str | Path) -> Diary:
     # ── 3. Sort by date ───────────────────────────────────────────────────────
     df = df.sort_values("_date").reset_index(drop=True)
 
-    # ── 4. Remove duplicate dates (keep first occurrence) ─────────────────────
-    dup_mask = df["_date"].duplicated(keep="first")
+    # ── 4. Duplicate dates ────────────────────────────────────────────────────
+    # An intensity series has one value per date: keep the first.  An event
+    # list has one row per event: two events on a date are two events, and
+    # dropping one would lose it, so all are kept.
+    if diary_type == "intensity_series":
+        dup_mask = df["_date"].duplicated(keep="first")
+    else:
+        dup_mask = pd.Series(False, index=df.index)
     if dup_mask.any():
         for idx in df.index[dup_mask]:
             rejected.append(
@@ -155,7 +174,10 @@ def load_csv(path: str | Path) -> Diary:
     span_days = float(t_arr[-1] - t_arr[0]) if len(t_arr) > 1 else 0.0
 
     # ── 6. Coverage ───────────────────────────────────────────────────────────
-    coverage = _compute_coverage(t_arr, span_days)
+    # Whole calendar days since the first entry's date, so a time of day on the
+    # first entry cannot shift later entries into the wrong week.
+    cal_days = (df["_date"].dt.normalize() - t0.normalize()).dt.days.to_numpy(dtype=float)
+    coverage = _compute_coverage(cal_days, span_days, t0.date().weekday())
 
     return Diary(
         t=t_arr,
@@ -171,15 +193,19 @@ def load_csv(path: str | Path) -> Diary:
 
 # ── helpers ────────────────────────────────────────────────────────────────────
 
-def _compute_coverage(t: np.ndarray, span_days: float) -> float:
-    """Fraction of 7-day calendar weeks in the span that contain ≥1 entry.
+def _compute_coverage(t: np.ndarray, span_days: float, start_weekday: int) -> float:
+    """Fraction of calendar weeks (Monday to Sunday) in the span that contain
+    at least one entry.
 
     Parameters
     ----------
     t:
-        Time array in days since first entry.
+        Whole calendar days since the first entry's date.
     span_days:
-        ``t[-1] - t[0]``.
+        ``t[-1] - t[0]`` of the diary, in days.
+    start_weekday:
+        Weekday of the first entry, Monday = 0 (``date.weekday()``).  Shifting
+        by it aligns week boundaries to Mondays rather than to the first entry.
 
     Returns
     -------
@@ -189,7 +215,7 @@ def _compute_coverage(t: np.ndarray, span_days: float) -> float:
     if len(t) == 0 or span_days <= 0:
         return 0.0
 
-    week_indices = (t // 7).astype(int)
+    week_indices = ((t + start_weekday) // 7).astype(int)
     min_w = int(week_indices.min())
     max_w = int(week_indices.max())
     n_weeks = max_w - min_w + 1  # total calendar weeks from first to last entry

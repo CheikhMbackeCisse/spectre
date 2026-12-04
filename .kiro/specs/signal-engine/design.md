@@ -66,8 +66,10 @@ sees the raw arrays except through it.
 
 ## Modules
 
-**ingest.py** — `load_csv(path) -> Diary`. Parses dates, sorts, de-duplicates,
-computes the counters. Missing `intensity` column means every event gets 1.0.
+**ingest.py** — `load_csv(path) -> Diary`. Parses dates, sorts, drops
+non-finite intensities, de-duplicates dates of an intensity series (an event
+list keeps every event, including several on one date), computes the counters.
+Coverage counts Monday-to-Sunday calendar weeks. Missing `intensity` column means every event gets 1.0.
 
 **detrend.py** — `detrend(d: Diary, window_days: float) -> Diary`. Moving median
 on the irregular grid: for each point, the median of all points within
