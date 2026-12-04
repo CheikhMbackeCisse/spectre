@@ -40,7 +40,8 @@ facing an empty screen.
 3. IF a candidate period exists, FAP exceeds 0.05, AND at least 2 complete
    cycles of that candidate fit inside the span THEN the status SHALL be
    `provisional` and the candidate SHALL be returned in
-   `candidate_period_days`, with `period_days` null.
+   `candidate_period_days`, with `period_days` null, unless requirement 7.1
+   suppresses it.
 3c. IF fewer than 2 complete cycles of the candidate fit inside the span THEN
    the status SHALL be `building` and NO candidate period SHALL be returned at
    all, in any field. One repetition cannot distinguish a cycle from a
@@ -146,11 +147,14 @@ destroy the finding, so that what survives is worth reading.
 1. WHEN a candidate period exists, including a `provisional` or `not_significant`
    one, THEN the referee SHALL run all of its checks and the result SHALL carry
    their verdicts before it may be returned. The referee SHALL be skipped only
-   for `building`, where no candidate may be returned. A failing check SHALL
-   change the status to `rejected` only for a significant result; on a
-   `provisional` result a failing check other than the permutation check SHALL be
-   named in `reason`, so that a candidate resembling the user's logging habit is
-   reported as such.
+   for `building`, where no candidate may be returned. Significance SHALL be
+   evaluated first, and the referee SHALL only reject what was significant: a
+   failing check SHALL change the status to `rejected` only for a significant
+   result. IF a `provisional` candidate fails the weekday or window-function
+   check THEN the candidate SHALL be suppressed: the status SHALL be
+   `not_significant`, no candidate SHALL be returned in any field, and `reason`
+   SHALL carry the failing check's plain-language detail. A failing stability
+   check on a `provisional` candidate SHALL be named in `reason`.
 2. The referee SHALL run a permutation check and report the observed rank.
 3. The referee SHALL run a weekday-artifact check and SHALL fail the result IF
    entry timestamps are non-uniform across weekdays AND the candidate period is

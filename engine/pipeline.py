@@ -8,8 +8,11 @@ fires:
 2. fewer than 2 complete cycles of the candidate -> ``building``, no candidate
    in any field
 3. FAP above 0.05                              -> ``not_significant`` (3+ cycles
-   fit) or ``provisional`` (2 to 3 cycles), never a finding
-4. any referee ``fail``                        -> ``rejected``
+   fit) or ``provisional`` (2 to 3 cycles), never a finding.  A provisional
+   candidate that fails the weekday or window-function check is suppressed:
+   ``not_significant``, no candidate, the failing check as the reason
+4. any referee ``fail``                        -> ``rejected`` (significant
+   results only: the referee can only reject what was significant)
 5. significant, referee-clean, under 3 cycles  -> ``provisional``
 6. otherwise                                   -> ``certified``
 
@@ -42,6 +45,9 @@ ETA_RATE_WINDOW_DAYS: float = 60.0
 DETREND_WINDOW_DAYS: float = 3.0 * float(PERIOD_GRID.max())  # 3x longest trial
 
 STATUSES = ("certified", "provisional", "building", "not_significant", "rejected")
+# A provisional candidate failing one of these is a logging-pattern artefact
+# and is suppressed (status `not_significant`, no candidate returned).
+SUPPRESSING_CHECKS = ("weekday", "window_function")
 REASON_TOO_SPARSE = "logging_too_sparse"
 
 
@@ -342,8 +348,29 @@ def _provisional(
     referee: list[RefereeCheck],
     snr: float | None = None,
 ) -> Result:
+    # A candidate the weekday or window-function check fails is almost
+    # certainly made by the logging pattern: it is suppressed, not shown.
+    artefact = next(
+        (c for c in referee if c.verdict == "fail" and c.name in SUPPRESSING_CHECKS),
+        None,
+    )
+    if artefact is not None:
+        return Result(
+            status="not_significant",
+            period_days=None, candidate_period_days=None,
+            thresholds=thresholds, eta_days=None,
+            fap=fap, snr=None,
+            n_cycles=None, phase=None, window=None, in_window=None,
+            cross_check_period=None, referee=referee,
+            reason=(
+                "No cycle was found at this confidence, and the forming "
+                f"candidate was set aside: {artefact.detail}"
+            ),
+            **base,
+        )
+
     eta = _eta(d, thresholds)
-    # Say so when the candidate looks like an artefact of the logging pattern.
+    # Any other failing check (stability) is named, not hidden.
     flag = next(
         (c for c in referee if c.verdict == "fail" and c.name != "permutation"),
         None,

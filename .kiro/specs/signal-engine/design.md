@@ -160,7 +160,9 @@ this order, stopping at the first that fires:
 2. fewer than 2 complete cycles of the candidate in the span: `building`, no
    candidate in any field;
 3. FAP above 0.05: `not_significant` when at least 3 cycles fit, otherwise
-   `provisional` (candidate in `candidate_period_days`, `period_days` null);
+   `provisional` (candidate in `candidate_period_days`, `period_days` null),
+   unless the weekday or window-function check fails, which suppresses the
+   candidate and returns `not_significant`;
 4. any referee `fail`: `rejected`, with the failing check's detail as `reason`;
 5. significant and referee-clean but fewer than 3 cycles: `provisional`;
 6. otherwise `certified`, folded on the period.
@@ -168,9 +170,12 @@ this order, stopping at the first that fires:
 The referee runs whenever a candidate exists, that is, on every result except
 `building` (rules 1 and 2). It runs before the status is decided, so `provisional`
 and `not_significant` results carry its verdicts too. A failing check turns a
-result into `rejected` only at step 4, for a significant result. On a
-`provisional` result a failing check other than the permutation check is appended
-to `reason`, so a candidate that looks like the user's logging habit says so.
+result into `rejected` only at step 4, for a significant result. A `provisional`
+candidate that fails the weekday or window-function check is almost certainly
+made by the logging pattern, so it is suppressed: the status becomes
+`not_significant`, no candidate is returned, and `reason` is the failing check's
+detail. A failing stability check on a `provisional` result is appended to
+`reason` instead.
 
 Detrending is skipped for `event_times` diaries, whose intensities are all 1.0.
 `eta_days` is the largest of the days needed for the unmet entries, span and

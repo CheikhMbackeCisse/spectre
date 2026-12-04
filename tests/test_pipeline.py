@@ -215,20 +215,37 @@ def test_building_result_has_no_referee_verdicts(tmp_path):
     assert r.status == "building" and r.referee == []
 
 
-def test_provisional_reason_names_a_failing_logging_habit_check():
+def _provisional_with(checks):
     from engine.pipeline import _base_fields, _provisional, _thresholds
-    from engine.referee import RefereeCheck
     d = Diary(t=np.arange(30.0), y=np.ones(30), n_entries=30, span_days=29.0,
               coverage=1.0, diary_type="intensity_series", rejected=[])
-    checks = [
+    return _provisional(d, _base_fields(d, 100), _thresholds(d, 14.0, 2, 0.2),
+                        14.0, 0.2, "No cycle is confirmed yet.", referee=checks)
+
+
+@pytest.mark.parametrize("name", ["weekday", "window_function"])
+def test_provisional_candidate_failing_a_logging_check_is_suppressed(name):
+    from engine.referee import RefereeCheck
+    r = _provisional_with([
         RefereeCheck("permutation", "fail", "perm detail"),
-        RefereeCheck("weekday", "fail", "Entries cluster on Sunday."),
-    ]
-    r = _provisional(d, _base_fields(d, 100), _thresholds(d, 14.0, 2, 0.2),
-                     14.0, 0.2, "No cycle is confirmed yet.", referee=checks)
-    assert r.status == "provisional" and r.period_days is None
+        RefereeCheck(name, "fail", "Entries cluster on Sunday."),
+    ])
+    assert r.status == "not_significant"
+    assert r.candidate_period_days is None and r.period_days is None
+    assert r.eta_days is None and r.window is None and r.phase is None
     assert "Entries cluster on Sunday." in r.reason
     assert "perm detail" not in r.reason
+    assert len(r.referee) == 2   # the verdicts are still shown
+
+
+def test_provisional_candidate_failing_stability_stays_provisional_and_says_so():
+    from engine.referee import RefereeCheck
+    r = _provisional_with([
+        RefereeCheck("permutation", "fail", "perm detail"),
+        RefereeCheck("stability", "fail", "The period shifted.", exploratory=True),
+    ])
+    assert r.status == "provisional" and r.candidate_period_days == 14.0
+    assert "The period shifted." in r.reason
 
 
 # -- regression: weekly-alias false certification ------------------------------
