@@ -32,8 +32,12 @@ class SignificanceResult:
     Attributes
     ----------
     fap : float
-        Fraction of ``n`` shuffles whose maximum statistic equals or exceeds
-        the observed maximum.  Lower is better.
+        ``(k + 1) / (n + 1)``, where ``k`` is the number of the ``n`` shuffles
+        whose maximum statistic equals or exceeds the observed maximum.  The
+        smallest value it can take is ``1 / (n + 1)``.  Lower is better.
+    fap_text : str
+        The FAP in words: ``"< 1 in 10,001"`` at the floor (no shuffle reached
+        the observed peak), otherwise ``"1 in N"``.
     snr : float
         Peak power divided by the median absolute deviation of the
         periodogram away from the peak and its harmonics (±3 % window).
@@ -55,6 +59,7 @@ class SignificanceResult:
     """
 
     fap: float
+    fap_text: str
     snr: float
     rank: int
     n: int
@@ -111,14 +116,18 @@ def permutation_fap(
     null_maxima = _build_null(d, n, chunk_size, rng)
 
     # ── FAP and rank ──────────────────────────────────────────────────────────
+    # (k + 1) / (n + 1): the observed diary counts as one draw of the null, so
+    # the estimate is never zero.  Zero would claim more than n draws support.
     rank = int(np.sum(null_maxima < obs_peak_power))
-    fap = float(np.sum(null_maxima >= obs_peak_power)) / n
+    n_exceed = int(np.sum(null_maxima >= obs_peak_power))
+    fap = (n_exceed + 1) / (n + 1)
 
     # ── Preservation assertions ───────────────────────────────────────────────
     span_ok, count_ok = _verify_null_preserves(d, rng)
 
     return SignificanceResult(
         fap=fap,
+        fap_text=fap_text(n_exceed, n),
         snr=snr,
         rank=rank,
         n=n,
@@ -128,6 +137,17 @@ def permutation_fap(
         span_preserved=span_ok,
         count_preserved=count_ok,
     )
+
+
+def fap_text(n_exceed: int, n: int) -> str:
+    """The corrected FAP ``(n_exceed + 1) / (n + 1)`` in words.
+
+    At the floor (``n_exceed == 0``) the shuffles bound the FAP but do not
+    measure it, so the text is ``"< 1 in {n + 1:,}"``.
+    """
+    if n_exceed == 0:
+        return f"< 1 in {n + 1:,}"
+    return f"1 in {max(1, round((n + 1) / (n_exceed + 1))):,}"
 
 
 # ── private helpers ────────────────────────────────────────────────────────────

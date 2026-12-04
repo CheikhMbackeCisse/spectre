@@ -110,8 +110,10 @@ would produce such a peak by chance.
    time and the event count.
 1b. The system SHALL NOT alter the observation span or the event count in any
    draw, and a test SHALL assert this.
-2. WHEN significance is computed THEN the system SHALL report `fap` as the
-   fraction of shuffles whose peak power equals or exceeds the observed peak.
+2. WHEN significance is computed THEN the system SHALL report `fap` as
+   (k + 1) / (n + 1), where k of the n shuffles have a peak power equal to or
+   above the observed peak. `fap` SHALL never be zero; at the floor (k = 0)
+   it SHALL be reported as "< 1 in 10,001" for 10,000 shuffles.
 3. The system SHALL NOT use an analytic false-alarm formula, because those
    assume even sampling and white noise and neither holds here.
 4. IF `fap` exceeds 0.05 THEN the system SHALL return a result with status

@@ -71,6 +71,29 @@ def test_injected_signal_fap_below_001():
 
 # ── preservation assertions ────────────────────────────────────────────────────
 
+def test_fap_is_never_zero_and_floors_at_one_in_n_plus_one():
+    """No shuffle reaches a clean injected peak: FAP is 1/(n+1), not 0."""
+    df = make_diary(26.4, noise=0.3, gap_pattern="none", span_days=300, seed=42)
+    result = permutation_fap(_load(df), n=1000, rng_seed=0)
+    assert result.rank == 1000
+    assert result.fap == pytest.approx(1 / 1001)
+    assert result.fap_text == "< 1 in 1,001"
+
+
+def test_fap_text():
+    from engine.significance import fap_text
+    assert fap_text(0, 10_000) == "< 1 in 10,001"
+    assert fap_text(1, 10_000) == "1 in 5,000"
+    assert fap_text(10_000, 10_000) == "1 in 1"
+
+
+def test_fap_counts_the_observed_diary_as_a_draw():
+    d = _noise_diary(seed=10)
+    result = permutation_fap(d, n=200, rng_seed=5)
+    k = int(np.sum(result.null_distribution >= result.observed_power))
+    assert result.fap == pytest.approx((k + 1) / 201)
+
+
 def test_null_preserves_span_and_count_intensity():
     """For intensity_series the null must preserve span and count."""
     df = make_diary(26.4, noise=0.5, gap_pattern="none", span_days=200, seed=1)

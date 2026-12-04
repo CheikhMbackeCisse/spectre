@@ -95,7 +95,8 @@ def _check_permutation(sig: SignificanceResult) -> RefereeCheck:
         verdict = "pass"
         detail = (
             f"Peak beats {rank:,} of {n:,} shuffles "
-            f"({pct}th percentile of the null distribution)."
+            f"({pct}th percentile of the null distribution); false-alarm "
+            f"probability {sig.fap_text}."
         )
     else:
         verdict = "fail"

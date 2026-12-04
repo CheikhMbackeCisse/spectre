@@ -88,7 +88,8 @@ statistic is primary for `d.diary_type`: Lomb-Scargle power for an
 `intensity_series` (shuffle `d.y` against the untouched `d.t`), the Rayleigh
 statistic for `event_times` (shuffle the inter-event intervals, keeping the first
 event time and the count). BLS is never the permuted statistic. `fap = (#null >=
-observed) / n`. `snr = (peak - median(off_peak)) /
+observed + 1) / (n + 1)`, never zero; the floor `1 / (n + 1)` is reported as
+"< 1 in 10,001". `snr = (peak - median(off_peak)) /
 MAD(off_peak)` where off-peak excludes the peak and its harmonics. Vectorise the
 shuffles in chunks; 10,000 shuffles is the heaviest operation in the project and
 must stay under about 20 seconds for a 40-entry diary.
