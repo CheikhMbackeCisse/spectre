@@ -137,7 +137,7 @@ svg{display:block;width:100%;height:auto;overflow:visible}
   .head .push{margin-left:0;width:100%}
   .tablewrap{margin:0 -14px;padding:0 14px}
   .tabbar{
-    display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;
+    display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;
     background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1px solid var(--edge);
     padding:7px 4px calc(7px + env(safe-area-inset-bottom));
   }
@@ -172,7 +172,6 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 /* ---------- result states ---------- */
 #patient:not([data-status="certified"]) .only-cert{display:none}
 #patient[data-status="building"] #pgCard{display:none}
-#patient[data-status="building"] #midRow,#patient[data-status="not_significant"] #midRow,#patient[data-status="rejected"] #midRow{grid-template-columns:1fr}
 .state{margin-bottom:12px}
 .state h2{font-size:20px}
 .state .lead{margin:6px 0 0;font-size:15.5px;max-width:80ch}
@@ -184,7 +183,7 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 .prog .bar i{display:block;height:100%;background:var(--b600);border-radius:99px}
 .prog .pill.todo{background:#F1F2F5;color:var(--sub)}
 .state .eta{margin:12px 0 0;font-size:14.5px}
-#patient[data-status="building"] #midRow>*,#patient[data-status="not_significant"] #pgCard,#patient[data-status="rejected"] #pgCard{max-width:780px}
+#patient[data-status="not_significant"] #pgCard,#patient[data-status="rejected"] #pgCard{max-width:780px}
 /* ---------- clinic ---------- */
 .synth{border-color:#F5C77E;background:var(--sig50)}
 .synth b{color:var(--sig700)}

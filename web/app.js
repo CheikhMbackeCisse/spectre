@@ -438,7 +438,7 @@ function renderCohort(c){
 function openPatient(row){
   state.selected=row.id;
   document.querySelectorAll("#cohort tr").forEach(x=>{if(x.dataset.id===row.id)x.setAttribute("aria-current","true");else x.removeAttribute("aria-current")});
-  markSample(null);setView(true);render(row.result);
+  markSample(null);go("overview");render(row.result);
   setMsg(`${row.id} ${row.condition}: synthetic demonstration patient.`);
 }
 let cohortLoading=null;
@@ -450,19 +450,31 @@ function ensureCohort(){
     .catch(e=>{setText("cohortNote",e.message);cohortLoading=null;throw e});
   return cohortLoading;
 }
-/* view switch */
+/* ---------- tabs and view switch: #overview, #signal, #calendar, #clinic ---------- */
+const TAB_TITLE={overview:"Overview",signal:"Signal",calendar:"Calendar"};
+const isTab=t=>t==="clinic"||!!TAB_TITLE[t];
+let patientTab="overview";
 const vP=document.getElementById("vPatient"),vC=document.getElementById("vClinic");
+const markNav=t=>document.querySelectorAll("#mainnav button,#mobilenav button").forEach(b=>{
+  if(b.dataset.tab===t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
 const setView=p=>{
   document.getElementById("patient").hidden=!p;
   document.getElementById("clinic").hidden=p;
   vP.setAttribute("aria-pressed",p);vC.setAttribute("aria-pressed",!p);
-  document.querySelectorAll("#mainnav button").forEach((b,i)=>b.toggleAttribute("aria-current",i===0&&true));
+  markNav(p?patientTab:"clinic");
   scrollTo(0,0)};
-vP.onclick=()=>setView(true);vC.onclick=()=>{setView(false);ensureCohort().catch(()=>{})};
-
-document.querySelectorAll("#mainnav button,#mobilenav button").forEach(b=>b.addEventListener("click",()=>{
-  const g=b.parentElement;g.querySelectorAll("button").forEach(x=>x.removeAttribute("aria-current"));
-  b.setAttribute("aria-current","page")}));
+function showTab(t){
+  if(t==="clinic"){setView(false);ensureCohort().catch(()=>{});return}
+  patientTab=t;
+  document.querySelectorAll("#patient [data-tab]").forEach(s=>{s.hidden=s.dataset.tab!==t});
+  setText("pageTitle",TAB_TITLE[t]);
+  setView(true)}
+/* every navigation goes through the hash, so each tab is linkable */
+function go(t){if(location.hash==="#"+t)showTab(t);else location.hash=t}
+addEventListener("hashchange",()=>{const t=location.hash.slice(1);if(isTab(t))showTab(t)});
+vP.onclick=()=>go(patientTab);vC.onclick=()=>go("clinic");
+document.querySelectorAll("#mainnav button,#mobilenav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.tab)));
+{const t=location.hash.slice(1);showTab(isTab(t)?t:"overview")}
 
 /* ?view=clinic opens the clinic table; ?patient=ID opens that cohort patient */
 {const q=new URLSearchParams(location.search),pid=q.get("patient");

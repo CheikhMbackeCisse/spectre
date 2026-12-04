@@ -26,13 +26,10 @@
       Spectre
     </span>
     <nav id="mainnav" aria-label="Sections">
-      <button aria-current="page">Overview</button>
-      <button>Diary</button>
-      <button>Signal</button>
-      <button>Calendar</button>
-      <button>Correlations</button>
-      <button>Reports</button>
-      <button>Targets</button>
+      <button data-tab="overview" aria-current="page">Overview</button>
+      <button data-tab="signal">Signal</button>
+      <button data-tab="calendar">Calendar</button>
+      <button data-tab="clinic">Clinic</button>
     </nav>
     <div class="seg" role="group" aria-label="Choose view">
       <button id="vPatient" aria-pressed="true">Patient</button>
@@ -47,7 +44,7 @@
 <div class="wrap" id="patient">
 
   <div class="head">
-    <h1>Overview</h1>
+    <h1 id="pageTitle">Overview</h1>
     <button class="chip" id="chipLabel"><span class="dot"></span>Migraine <b>MIG-04</b></button>
     <div class="push">
       <button class="chip" id="chipSpan">Last <b>241 days</b></button>
@@ -55,6 +52,8 @@
     </div>
   </div>
 
+  <!-- ===== tab: overview ===== -->
+  <div data-tab="overview">
   <section class="ask">
     <div class="row">
       <svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.4L19 10.3l-5.1 1.9L12 17.6l-1.9-5.4L5 10.3l5.1-1.9z" fill="#2563EB"/><circle cx="19" cy="18" r="2" fill="#F58B00"/></svg>
@@ -85,7 +84,7 @@
     <p class="note" id="srcMsg" role="status" aria-live="polite">Bundled diaries are synthetic demonstration data, not records of any person.</p>
   </section>
   <section class="card state" id="stateBox" hidden aria-live="polite"></section>
-  <div class="grid g-hero only-cert">
+  <div class="only-cert">
     <section class="card">
       <div class="chead">
         <div><h2>Folded on the recovered period</h2>
@@ -105,15 +104,6 @@
         <span><i class="sw" style="background:#FFF4E3;border:1px solid #F58B00"></i>Attack window</span>
       </div>
     </section>
-
-    <section class="card">
-      <div class="chead"><div><h2>Where you are now</h2><p class="note" id="gaugeNote">Day 19 of the current cycle.</p></div></div>
-      <svg id="gauge" viewBox="0 0 320 186" role="img" aria-label="Position in the current cycle: day 19 of 26.4, approaching the attack window."></svg>
-      <div class="strip" style="border:0;padding:0;margin:10px 0 0">
-        <div class="kv">Window opens<b class="n" id="kvOpens">in 4 days</b></div>
-        <div class="kv">Window length<b class="n" id="kvLen">4 days</b></div>
-      </div>
-    </section>
   </div>
 
   <div class="grid g-4 mt" id="tiles">
@@ -122,20 +112,15 @@
     <div class="card tile"><div class="lab">Cycles observed</div><div class="val n" id="tCyc">9.1</div><div class="foot" id="tCycF">more cycles, firmer result</div></div>
     <div class="card tile"><div class="lab">Referee checks</div><div class="val n" id="tRef">3 / 4</div><div class="foot" id="tRefF">one note, no failures</div></div>
   </div>
-
-  <p class="note" id="nullNote"></p>
-  <div class="grid g-half mt" id="midRow">
-    <section class="card" id="pgCard">
-      <div class="chead"><div><h2>Period search</h2><p class="note">Every period from 3 to 80 days, tested in turn.</p></div><button class="more" aria-label="Card options">⋯</button></div>
-      <svg id="pgram" viewBox="0 0 640 250" role="img" aria-label="Power against trial period, with a sharp peak at 26.4 days and a harmonic at 13.2 days."></svg>
-    </section>
-    <section class="card only-cert">
-      <div class="chead"><div><h2>Next 30 days</h2><p class="note">Shaded by position in the cycle. Outlined days are the projected window.</p></div></div>
-      <div class="cal" id="cal" role="img" aria-label="Next 30 days, shaded by position in the cycle."></div>
-      <div class="callab"><span id="calA">2 Dec</span><span id="calW">window 15–18 Dec</span><span id="calB">31 Dec</span></div>
-      <div class="legend"><span>Lighter</span><span><i class="sw" style="background:#DBEAFE"></i><i class="sw" style="background:#60A5FA"></i><i class="sw" style="background:#1D4ED8"></i></span><span>closer to the window</span></div>
-    </section>
   </div>
+
+  <!-- ===== tab: signal ===== -->
+  <div data-tab="signal" hidden>
+  <p class="note" id="nullNote"></p>
+  <section class="card mt" id="pgCard">
+    <div class="chead"><div><h2>Period search</h2><p class="note">Every period from 3 to 80 days, tested in turn.</p></div><button class="more" aria-label="Card options">⋯</button></div>
+    <svg id="pgram" viewBox="0 0 640 250" role="img" aria-label="Power against trial period, with a sharp peak at 26.4 days and a harmonic at 13.2 days."></svg>
+  </section>
 
   <div class="grid g-2-1 mt">
     <section class="card">
@@ -164,6 +149,27 @@
       <div><h3 class="mh">4 · Try to break it</h3><p class="mp">A referee agent attacks the result: it shuffles the diary ten thousand times, looks for a weekday logging habit, checks that gaps did not manufacture the peak, and flags harmonics. A result is only shown once it survives.</p></div>
     </div>
   </section>
+  </div>
+
+  <!-- ===== tab: calendar ===== -->
+  <div data-tab="calendar" hidden>
+  <div class="grid g-half" id="calRow">
+    <section class="card">
+      <div class="chead"><div><h2>Where you are now</h2><p class="note" id="gaugeNote">Day 19 of the current cycle.</p></div></div>
+      <svg id="gauge" viewBox="0 0 320 186" role="img" aria-label="Position in the current cycle: day 19 of 26.4, approaching the attack window."></svg>
+      <div class="strip" style="border:0;padding:0;margin:10px 0 0">
+        <div class="kv">Window opens<b class="n" id="kvOpens">in 4 days</b></div>
+        <div class="kv">Window length<b class="n" id="kvLen">4 days</b></div>
+      </div>
+    </section>
+    <section class="card only-cert">
+      <div class="chead"><div><h2>Next 30 days</h2><p class="note">Shaded by position in the cycle. Outlined days are the projected window.</p></div></div>
+      <div class="cal" id="cal" role="img" aria-label="Next 30 days, shaded by position in the cycle."></div>
+      <div class="callab"><span id="calA">2 Dec</span><span id="calW">window 15–18 Dec</span><span id="calB">31 Dec</span></div>
+      <div class="legend"><span>Lighter</span><span><i class="sw" style="background:#DBEAFE"></i><i class="sw" style="background:#60A5FA"></i><i class="sw" style="background:#1D4ED8"></i></span><span>closer to the window</span></div>
+    </section>
+  </div>
+  </div>
 
   <p class="note" style="max-width:84ch;margin-top:18px">Spectre measures when things recur. It does not diagnose, it does not explain why, and a recovered period is not a cause. Projection beyond the observed span is an open question in the research — treat the window as a hypothesis to test, not a forecast.</p>
 </div>
@@ -234,11 +240,10 @@
 
 </main>
 <nav class="tabbar" id="mobilenav" aria-label="Sections">
-  <button aria-current="page"><u></u>Overview</button>
-  <button><u></u>Diary</button>
-  <button><u></u>Signal</button>
-  <button><u></u>Calendar</button>
-  <button><u></u>More</button>
+  <button data-tab="overview" aria-current="page"><u></u>Overview</button>
+  <button data-tab="signal"><u></u>Signal</button>
+  <button data-tab="calendar"><u></u>Calendar</button>
+  <button data-tab="clinic"><u></u>Clinic</button>
 </nav>
 
 <div id="tip" role="status"></div>

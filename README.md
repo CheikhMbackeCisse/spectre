@@ -58,8 +58,7 @@ were missed, and propose the smallest fix. It explicitly forbids weakening a
 threshold to make the suite pass. This is how astronomers validate a detection
 pipeline, turned into continuous integration.
 
-It earned its place. The suite dropped below its floor and surfaced a real
-defect: a 21-day cycle in a diary logged three days a week was being certified
+It earned its place. The suite surfaced a real defect: a 21-day cycle in a diary logged three days a week was being certified
 at 3.0 days, because the weekly sampling alias beat the true peak
 (1/21 + 2/7 = 1/3). The window-function check now tests the aliases
 |1/P ± k/7| when weekday logging is non-uniform; see `_weekly_alias` in
