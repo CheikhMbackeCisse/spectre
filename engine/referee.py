@@ -8,7 +8,7 @@ Checks (science.md §referee):
 1. Permutation test  — peak must beat the 95th percentile of the null.
 2. Weekday artifact  — non-uniform weekday logging + period near 7/14/28 d.
 3. Window function   — the sampling-time periodogram peaks near the candidate.
-4. Harmonics         — a secondary peak near P/2, P/3 or 2P.
+4. Harmonics         — a separate peak (outside the main lobe) near P/2, P/3 or 2P.
 5. Stability (exploratory) — jackknife + jitter; labelled exploratory.
 """
 
@@ -294,8 +294,47 @@ def _check_window_function(
 
 # ── check 4: harmonics ────────────────────────────────────────────────────────
 
+def _main_lobe(powers: np.ndarray, peak_idx: int) -> tuple[int, int]:
+    """Grid indices ``(left, right)`` of the main lobe around ``peak_idx``.
+
+    Walks outward from the peak while the power keeps falling, and stops at
+    the first minimum on each side.  Every grid point in between belongs to
+    the main peak, however far it is from the peak in percent.
+    """
+    left = peak_idx
+    while left > 0 and powers[left - 1] <= powers[left]:
+        left -= 1
+    right = peak_idx
+    while right < len(powers) - 1 and powers[right + 1] <= powers[right]:
+        right += 1
+    return left, right
+
+
+def _secondary_peak(powers: np.ndarray, peak_idx: int) -> int | None:
+    """Index of the strongest local maximum outside the main lobe, or ``None``.
+
+    A local maximum is an interior grid point higher than its left neighbour
+    and at least as high as its right one.  The two ends of the grid are not
+    counted: the power there may still be rising beyond the searched range.
+    """
+    left, right = _main_lobe(powers, peak_idx)
+    p = powers
+    is_max = np.zeros(len(p), dtype=bool)
+    is_max[1:-1] = (p[1:-1] > p[:-2]) & (p[1:-1] >= p[2:])
+    is_max[left:right + 1] = False
+    if not is_max.any():
+        return None
+    candidates = np.flatnonzero(is_max)
+    return int(candidates[np.argmax(p[candidates])])
+
+
 def _check_harmonics(search_result: SearchResult) -> RefereeCheck:
-    """A secondary peak within 3 % of P/2, P/3 or 2P is a harmonic, not independent."""
+    """A separate peak within 3 % of P/2, P/3 or 2P is a harmonic, not independent.
+
+    The separate peak is the strongest local maximum outside the main lobe
+    (see ``_secondary_peak``), so a shoulder of the main peak is never
+    reported as a second peak.
+    """
     primary = search_result.primary_period_days
     powers = search_result.primary_powers
     periods = search_result.periods
@@ -306,18 +345,15 @@ def _check_harmonics(search_result: SearchResult) -> RefereeCheck:
         "2P":  2 * primary,
     }
 
-    # Find the highest secondary peak (excluding ±3 % around primary)
-    primary_mask = np.abs(periods - primary) / primary >= 0.03
-    if not primary_mask.any():
+    peak_idx = int(np.argmin(np.abs(periods - primary)))
+    secondary_idx = _secondary_peak(powers, peak_idx)
+    if secondary_idx is None:
         return RefereeCheck(
             name="harmonics",
             verdict="pass",
-            detail="No secondary peak found away from the primary.",
+            detail="No separate peak found outside the main peak.",
         )
-
-    secondary_idx = int(np.argmax(powers[primary_mask]))
-    # Map back to full index
-    secondary_period = float(periods[primary_mask][secondary_idx])
+    secondary_period = float(periods[secondary_idx])
 
     for label, h_period in harmonics.items():
         if h_period < 1.0:
@@ -327,7 +363,7 @@ def _check_harmonics(search_result: SearchResult) -> RefereeCheck:
                 name="harmonics",
                 verdict="note",
                 detail=(
-                    f"A secondary peak at {secondary_period:.1f} d is within "
+                    f"A separate peak at {secondary_period:.1f} d is within "
                     f"3 % of {label} ({h_period:.1f} d). This is a harmonic "
                     "of the primary — not an independent cycle."
                 ),
@@ -337,8 +373,8 @@ def _check_harmonics(search_result: SearchResult) -> RefereeCheck:
         name="harmonics",
         verdict="pass",
         detail=(
-            f"The highest secondary peak ({secondary_period:.1f} d) is not "
-            "near any harmonic of the primary period."
+            f"The strongest separate peak ({secondary_period:.1f} d, outside "
+            "the main peak) is not near any harmonic of the primary period."
         ),
     )
 

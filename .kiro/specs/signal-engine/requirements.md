@@ -163,8 +163,11 @@ destroy the finding, so that what survives is worth reading.
    third of the span. In addition, WHEN weekday logging is non-uniform AND a peak
    of at least half the candidate's power lies within 3% of |1/P ± k/7| for
    k = 1, 2 or 3, the referee SHALL fail the candidate as a weekly alias.
-5. WHEN a secondary peak lies within 3% of P/2, P/3 or 2P THEN the referee SHALL
-   label it a harmonic with verdict `note`, never as an independent cycle.
+5. WHEN the strongest separate peak (a local maximum outside the main lobe,
+   which runs from the primary peak to the first minimum on each side) lies
+   within 3% of P/2, P/3 or 2P THEN the referee SHALL label it a harmonic with
+   verdict `note`, never as an independent cycle. A point on the main lobe SHALL
+   NOT be reported as a separate peak.
 6. IF any check fails THEN the result status SHALL be `rejected` and SHALL carry
    the failing check's plain-language reason.
 

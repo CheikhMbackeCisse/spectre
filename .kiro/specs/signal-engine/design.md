@@ -127,7 +127,9 @@ Five checks from `steering/science.md`, in this order:
    longest periods. Compares the window power at the candidate (maximum within
    5%) with the window power distribution over the same restricted grid: `fail`
    when it reaches the 99th percentile.
-4. `harmonics` — secondary peak within 3% of P/2, P/3 or 2P is a `note`.
+4. `harmonics` — the strongest local maximum outside the main lobe (walked out
+   from the peak to the first minimum on each side) within 3% of P/2, P/3 or 2P
+   is a `note`. Points on the main lobe are never a separate peak.
 5. `stability` (exploratory) — 10 jackknife runs dropping 10% of entries plus 2
    timestamp-jitter runs; `fail` if the period moves by more than 5% in more than
    2 of 12 runs. Thresholds are uncalibrated and the check is labelled

@@ -160,6 +160,54 @@ def test_harmonics_note_on_box_burst_signal():
     assert harm.detail
 
 
+def _curve_result(powers):
+    """A real SearchResult with its primary curve replaced by ``powers``."""
+    import dataclasses
+    from engine.search import PERIOD_GRID
+    sr = search(diary_from_df(make_diary(26.0, 0.5, "none", 240, 1)))
+    i = int(np.argmax(powers))
+    return dataclasses.replace(sr, primary_powers=powers,
+                               primary_period_days=float(PERIOD_GRID[i]))
+
+
+def test_harmonics_ignores_the_shoulder_of_a_broad_main_peak():
+    """A main lobe wider than 3% has no separate peak; its shoulder at ~27 d
+    must not be reported as one."""
+    from engine.search import PERIOD_GRID as P
+    powers = np.exp(-0.5 * ((P - 26.0) / 2.0) ** 2)      # one broad lobe
+    harm = _check_harmonics_on(powers)
+    assert harm.verdict == "pass"
+    assert "No separate peak" in harm.detail
+
+
+def test_harmonics_finds_the_half_period_peak_beyond_the_shoulder():
+    from engine.search import PERIOD_GRID as P
+    powers = (np.exp(-0.5 * ((P - 26.0) / 2.0) ** 2)
+              + 0.3 * np.exp(-0.5 * ((P - 13.0) / 0.3) ** 2))
+    harm = _check_harmonics_on(powers)
+    assert harm.verdict == "note"
+    assert "13.0 d" in harm.detail and "P/2" in harm.detail
+
+
+def test_harmonics_on_the_26_day_sample_reports_the_harmonic_not_a_lobe():
+    """The bundled 26-day diary used to report 26.8 d, a lobe of the main peak."""
+    from pathlib import Path
+    from engine.detrend import detrend
+    from engine.ingest import load_csv
+    from engine.pipeline import DETREND_WINDOW_DAYS
+    from engine.referee import _check_harmonics
+    csv = Path(__file__).resolve().parent.parent / "data/samples/injected_26d.csv"
+    sr = search(detrend(load_csv(csv), DETREND_WINDOW_DAYS))
+    harm = _check_harmonics(sr)
+    assert "26.8" not in harm.detail
+    assert harm.verdict == "note" and "P/2" in harm.detail
+
+
+def _check_harmonics_on(powers):
+    from engine.referee import _check_harmonics
+    return _check_harmonics(_curve_result(powers))
+
+
 # ── 5. stability (exploratory) ────────────────────────────────────────────────
 
 def test_stability_is_labelled_exploratory():
